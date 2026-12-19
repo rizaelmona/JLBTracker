@@ -538,6 +538,39 @@
         let confirmCallback = null;
 
         // Utilitas UI
+        const SESSION_KEY = 'jlb_tracker_session_user';
+
+        function saveSession(user, remember = true) {
+            try {
+                const payload = JSON.stringify({ id: user.id, username: user.username, role: user.role, name: user.name, email: user.email, whatsapp: user.whatsapp, city: user.city, coachId: user.coachId, memberId: user.memberId });
+                if (remember) {
+                    localStorage.setItem(SESSION_KEY, payload);
+                    sessionStorage.removeItem(SESSION_KEY);
+                } else {
+                    sessionStorage.setItem(SESSION_KEY, payload);
+                    localStorage.removeItem(SESSION_KEY);
+                }
+            } catch (e) {
+                console.warn('Tidak dapat menyimpan sesi:', e);
+            }
+        }
+
+        function loadSession() {
+            try {
+                const raw = localStorage.getItem(SESSION_KEY) || sessionStorage.getItem(SESSION_KEY);
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function clearSession() {
+            try {
+                localStorage.removeItem(SESSION_KEY);
+                sessionStorage.removeItem(SESSION_KEY);
+            } catch (e) {}
+        }
+
         function showToast(message, type = 'success') {
             const container = document.getElementById('toastContainer');
             if (!container) return;
@@ -588,6 +621,11 @@
                     } else {
                         accounts = snap.docs.map(d => ({ ...d.data(), id: d.id }));
                         populateCoachOptions();
+                        // Sinkronkan data akun yang sedang login jika sudah ada di sesi
+                        if (currentUser) {
+                            const updated = accounts.find(a => a.id === currentUser.id);
+                            if (updated) currentUser = updated;
+                        }
                     }
                 }, (err) => console.error('Sync accounts error:', err));
 
@@ -697,6 +735,7 @@
             e.preventDefault();
             const identifier = document.getElementById('loginIdentifier').value.trim().toLowerCase();
             const password = document.getElementById('loginPassword').value;
+            const remember = document.getElementById('rememberMeLogin')?.checked ?? true;
             const found = accounts.find(a =>
                 (a.username.toLowerCase() === identifier || (a.email && a.email.toLowerCase() === identifier))
                 && a.password === password
@@ -705,6 +744,7 @@
                 showToast('Username/email atau password salah.', 'error');
                 return;
             }
+            saveSession(found, remember);
             showToast(`Selamat datang kembali, ${found.name}!`);
             enterApp(found);
         }
@@ -719,7 +759,7 @@
             const whatsapp = document.getElementById('regWhatsapp').value.trim();
             const city = document.getElementById('regCity').value.trim();
             const coachId = role === 'member' ? document.getElementById('regCoachId').value : '';
-
+            const remember = document.getElementById('rememberMeReg')?.checked ?? true;
             if (accounts.some(a => a.username.toLowerCase() === username)) {
                 showToast('Username sudah digunakan, pilih yang lain.', 'error');
                 return;
@@ -750,6 +790,7 @@
             const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, coachId, memberId: newMemberId };
             accounts.push(newAccount);
             saveDocToCloud('accounts', newAccount);
+            saveSession(newAccount, remember);
             showToast('Pendaftaran berhasil! Selamat datang di JLB Tracker.');
             enterApp(newAccount);
         }
@@ -779,6 +820,7 @@
 
         function handleLogout() {
             currentUser = null;
+            clearSession();
             document.getElementById('mainApp').classList.add('hidden');
             document.getElementById('authScreen').classList.remove('hidden');
             document.getElementById('loginForm').reset();
@@ -855,6 +897,7 @@
             if (!currentUser) return;
             currentUser.role = 'coach';
             saveDocToCloud('accounts', currentUser);
+            saveSession(currentUser, !!localStorage.getItem(SESSION_KEY));
             document.getElementById('upgradeModal').classList.add('hidden');
             showToast('Akun Anda berhasil di-upgrade menjadi Coach!');
             enterApp(currentUser);
@@ -891,6 +934,7 @@
             if (user.memberId !== myMem.id) {
                 user.memberId = myMem.id;
                 saveDocToCloud('accounts', user);
+                saveSession(user, !!localStorage.getItem(SESSION_KEY));
             }
             return myMem;
         }
@@ -1264,6 +1308,10 @@
         // Init
         populateCoachOptions();
         toggleCoachField();
+        const savedUser = loadSession();
+        if (savedUser) {
+            enterApp(savedUser);
+        }
         initFirebase();
     </script>
 </body>

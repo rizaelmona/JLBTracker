@@ -738,6 +738,13 @@
                 const newMember = { id: newMemberId, code, name, email, whatsapp, city, coachId };
                 members.push(newMember);
                 saveDocToCloud('members', newMember);
+            } else if (role === 'coach') {
+                // Buat profil tracking pribadi untuk Coach
+                newMemberId = 'mem-coach-' + Date.now();
+                const code = 'COACH-' + String(members.length + 1).padStart(3, '0');
+                const newMember = { id: newMemberId, code, name, email, whatsapp, city, coachId: newAccId };
+                members.push(newMember);
+                saveDocToCloud('members', newMember);
             }
 
             const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, coachId, memberId: newMemberId };
@@ -854,20 +861,50 @@
         }
 
         // Mode Customer Logic
+        function ensurePersonalMemberProfile(user) {
+            if (!user) return null;
+            // Cari berdasarkan memberId yang tersimpan di akun
+            let myMem = user.memberId ? members.find(m => m.id === user.memberId) : null;
+            // Jika belum ketemu, cari berdasarkan email atau nama yang sama
+            if (!myMem) {
+                myMem = members.find(m =>
+                    (user.email && m.email && m.email.toLowerCase() === user.email.toLowerCase()) ||
+                    (m.name && m.name.toLowerCase() === user.name.toLowerCase())
+                );
+            }
+            // Jika benar-benar belum ada (misal akun Coach lama), buat profil pribadi otomatis
+            if (!myMem) {
+                const newId = (user.role === 'coach' ? 'mem-coach-' : 'mem-') + user.id;
+                const code = (user.role === 'coach' ? 'COACH-' : 'JLB-') + String(members.length + 1).padStart(3, '0');
+                myMem = {
+                    id: newId,
+                    code,
+                    name: user.name,
+                    email: user.email || '',
+                    whatsapp: user.whatsapp || '',
+                    city: user.city || '',
+                    coachId: user.role === 'coach' ? user.id : (user.coachId || '')
+                };
+                members.push(myMem);
+                saveDocToCloud('members', myMem);
+            }
+            if (user.memberId !== myMem.id) {
+                user.memberId = myMem.id;
+                saveDocToCloud('accounts', user);
+            }
+            return myMem;
+        }
+
         function renderCustomerView() {
             const select = document.getElementById('customerMemberSelect');
             if (!select) return;
 
-            if (currentUser && currentUser.role === 'member') {
-                const myMem = members.find(m => m.id === currentUser.memberId) || members[0];
-                selectedCustomerMemberId = myMem ? myMem.id : null;
-                select.innerHTML = myMem ? `<option value="${myMem.id}">${myMem.code} - ${myMem.name}</option>` : '<option value="">Belum ada profil</option>';
-                select.disabled = true;
-            } else {
-                select.disabled = false;
-                select.innerHTML = members.map(m => `<option value="${m.id}" ${m.id === selectedCustomerMemberId ? 'selected' : ''}>${m.code} - ${m.name}</option>`).join('');
-                if (!selectedCustomerMemberId && members[0]) selectedCustomerMemberId = members[0].id;
-            }
+            const myMem = ensurePersonalMemberProfile(currentUser);
+            selectedCustomerMemberId = myMem ? myMem.id : null;
+            select.innerHTML = myMem
+                ? `<option value="${myMem.id}" selected>${myMem.code} - ${myMem.name}</option>`
+                : '<option value="">Belum ada profil</option>';
+            select.disabled = true;
 
             const member = members.find(m => m.id === selectedCustomerMemberId);
             document.getElementById('customerGreeting').textContent = member ? `Progres: ${member.name}` : 'Progres Tubuh Saya';

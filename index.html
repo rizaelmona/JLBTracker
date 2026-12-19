@@ -605,7 +605,14 @@
 
         // Environment Globals
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'nutritrack-club-default';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const firebaseConfig = {
+  apiKey: "AIzaSyDunw2-khyB9SsqfMiZAgcadzgX9OEbqIU",
+  authDomain: "jlb-tracker24.firebaseapp.com",
+  projectId: "jlb-tracker24",
+  storageBucket: "jlb-tracker24.firebasestorage.app",
+  messagingSenderId: "306009689041",
+  appId: "1:306009689041:web:d485d7ec2fa6b8bfdfaef0"
+};
 
         // App State
         let db = null;

@@ -1,1567 +1,916 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JLB Tracker - Sistem Tracking Untuk "Jadi Lebih Baik"</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Chart.js for Interactive Graphs -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Font Awesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f4f7f6;
-            -webkit-tap-highlight-color: transparent;
-        }
-        /* Custom scrollbar for clean UI */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #f1f5f9;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #cbd5e1;
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #94a3b8;
-        }
-        .fade-in {
-            animation: fadeIn 0.25s ease-out;
-        }
+        body { font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); }
+        .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
+        .fade-in { animation: fadeIn 0.25s ease-out; }
     </style>
 </head>
-<body class="text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
 
-    <!-- Top Header -->
-    <header class="bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-md sticky top-0 z-30">
-        <div class="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 bg-white/20 backdrop-blur rounded-xl flex items-center justify-center shadow-inner border border-white/25">
-                    <span class="font-extrabold text-sm tracking-tight text-white">JLB</span>
+    <!-- Toast Notification Container -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- AUTH SCREEN (Login & Daftar Baru) -->
+    <div id="authScreen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-emerald-900 via-teal-800 to-slate-900">
+        <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden fade-in">
+            <!-- Header Brand -->
+            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 px-6 py-7 text-center text-white">
+                <div class="w-16 h-16 mx-auto rounded-2xl bg-white/20 border border-white/30 flex items-center justify-center text-2xl font-extrabold tracking-tight shadow-lg mb-3">
+                    JLB
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight">JLB Tracker</h1>
+                <p class="text-emerald-100 text-xs mt-1">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
+            </div>
+
+            <!-- Tabs -->
+            <div class="grid grid-cols-2 border-b border-slate-100">
+                <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="py-3.5 text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700 bg-emerald-50/40 transition">
+                    Masuk (Login)
+                </button>
+                <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition">
+                    Daftar Baru
+                </button>
+            </div>
+
+            <!-- Login Form -->
+            <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Username / ID Member</label>
+                    <input type="text" id="loginUsername" required placeholder="Masukkan username Anda"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" />
                 </div>
                 <div>
-                    <h1 class="font-bold text-lg leading-tight tracking-tight">JLB Tracker</h1>
-                    <p class="text-xs text-emerald-100 font-medium">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
-                </div>
-            </div>
-
-            <!-- Mode Switcher (Desktop) -->
-            <div id="desktopModeSwitcher" class="hidden sm:flex bg-emerald-800/40 p-1 rounded-xl border border-white/10">
-                <button id="btnModeMemberDesktop" onclick="switchMode('member')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-emerald-700 shadow-sm">
-                    <i class="fa-solid fa-user"></i>
-                    <span>Mode Anggota</span>
-                </button>
-                <button id="btnModeCoachDesktop" onclick="switchMode('coach')" class="px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 text-emerald-50 hover:text-white">
-                    <i class="fa-solid fa-user-tie"></i>
-                    <span>Panel Coach</span>
-                </button>
-            </div>
-
-            <!-- Right Controls: Upgrade / Reset Role + Sync Status -->
-            <div class="flex items-center space-x-2">
-                <button id="btnUpgradeCoachHeader" onclick="openUpgradeCoachModal()" class="hidden px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400 hover:bg-amber-300 text-amber-950 shadow-sm transition flex items-center space-x-1.5">
-                    <i class="fa-solid fa-crown"></i>
-                    <span class="hidden sm:inline">Upgrade ke Coach</span>
-                    <span class="sm:hidden">Upgrade</span>
-                </button>
-                <button id="btnChangeRoleHeader" onclick="resetRoleOnboarding()" class="hidden px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/15 hover:bg-white/25 text-white border border-white/20 transition" title="Ganti Peran / Daftar Ulang">
-                    <i class="fa-solid fa-right-from-bracket"></i>
-                    <span class="hidden md:inline ml-1">Ganti Peran</span>
-                </button>
-                <!-- Sync Status Badge -->
-                <div id="syncStatus" class="flex items-center space-x-1.5 text-xs bg-emerald-900/30 px-2.5 py-1.5 rounded-full border border-white/15">
-                    <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
-                    <span class="hidden md:inline font-medium">Menghubungkan...</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Mode Switcher (Mobile) -->
-        <div id="mobileModeSwitcher" class="hidden sm:hidden flex border-t border-white/15 bg-emerald-700/40">
-            <button id="btnModeMemberMobile" onclick="switchMode('member')" class="flex-1 py-2.5 text-sm font-semibold flex items-center justify-center space-x-2 bg-white text-emerald-700">
-                <i class="fa-solid fa-user"></i>
-                <span>Mode Anggota</span>
-            </button>
-            <button id="btnModeCoachMobile" onclick="switchMode('coach')" class="flex-1 py-2.5 text-sm font-semibold flex items-center justify-center space-x-2 text-emerald-100">
-                <i class="fa-solid fa-user-tie"></i>
-                <span>Panel Coach</span>
-            </button>
-        </div>
-    </header>
-
-    <!-- ============================================== -->
-    <!-- ONBOARDING / LOGIN & REGISTER AKUN             -->
-    <!-- ============================================== -->
-    <div id="onboardingOverlay" class="fixed inset-0 bg-gradient-to-br from-emerald-900 via-teal-900 to-slate-900 z-50 flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden fade-in my-auto">
-            <!-- Top Brand Banner -->
-            <div class="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white text-center">
-                <div class="w-14 h-14 bg-white/20 backdrop-blur rounded-2xl flex items-center justify-center shadow-inner border border-white/30 mx-auto mb-2.5">
-                    <span class="font-extrabold text-xl tracking-tight text-white">JLB</span>
-                </div>
-                <h2 class="text-2xl font-extrabold tracking-tight">JLB Tracker</h2>
-                <p class="text-xs text-emerald-100 mt-0.5">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
-            </div>
-
-            <!-- Tabs: Masuk / Daftar -->
-            <div class="flex border-b border-slate-100 bg-slate-50/70">
-                <button type="button" id="tabAuthLogin" onclick="switchAuthTab('login')" class="flex-1 py-3.5 text-sm font-bold text-emerald-700 border-b-2 border-emerald-600 bg-white transition">
-                    <i class="fa-solid fa-right-to-bracket mr-1.5"></i>Masuk (Login)
-                </button>
-                <button type="button" id="tabAuthRegister" onclick="switchAuthTab('register')" class="flex-1 py-3.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 transition">
-                    <i class="fa-solid fa-user-plus mr-1.5"></i>Daftar Baru
-                </button>
-            </div>
-
-            <div class="p-6 space-y-4">
-                <!-- Auth Error Box -->
-                <div id="authErrorBox" class="hidden bg-rose-50 border border-rose-200 text-rose-700 text-xs font-medium px-3.5 py-2.5 rounded-xl flex items-center gap-2">
-                    <i class="fa-solid fa-circle-exclamation"></i>
-                    <span id="authErrorText">Username atau password salah.</span>
-                </div>
-
-                <!-- FORM LOGIN -->
-                <form id="formAuthLogin" onsubmit="handleLoginSubmit(event)" class="space-y-4">
-                    <div>
-                        <label for="loginUsername" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Username / ID Member</label>
-                        <div class="relative">
-                            <i class="fa-solid fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                            <input type="text" id="loginUsername" required placeholder="cth: budi atau coach" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-4 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                        </div>
-                    </div>
-                    <div>
-                        <label for="loginPassword" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Password</label>
-                        <div class="relative">
-                            <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                            <input type="password" id="loginPassword" required placeholder="Masukkan password" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-10 pr-10 py-3 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                            <button type="button" onclick="togglePasswordVisibility('loginPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                                <i class="fa-solid fa-eye text-sm"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <label class="flex items-center space-x-2 text-xs font-medium text-slate-600 cursor-pointer select-none">
-                        <input type="checkbox" id="loginRememberMe" checked class="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500">
-                        <span>Tetap login (Ingat saya di perangkat ini)</span>
-                    </label>
-                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center space-x-2">
-                        <span>Masuk ke Akun</span>
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </button>
-
-                    <!-- Demo Account Info -->
-                    <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-[11px] text-slate-600 space-y-1">
-                        <p class="font-bold text-slate-700"><i class="fa-solid fa-key text-amber-500 mr-1"></i>Akun Demo Siap Pakai:</p>
-                        <p>• <b>Coach:</b> username <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">coach</code> | pass <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">123456</code></p>
-                        <p>• <b>Member:</b> username <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">budi</code> | pass <code class="bg-white px-1.5 py-0.5 rounded border border-slate-200 font-bold">123456</code></p>
-                    </div>
-                </form>
-
-                <!-- FORM REGISTER -->
-                <form id="formAuthRegister" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3.5">
-                    <div class="grid grid-cols-2 gap-2.5">
-                        <button type="button" onclick="selectOnboardingRole('member')" id="cardRoleMember" class="text-center py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 text-emerald-800 text-xs font-bold transition">
-                            <i class="fa-solid fa-user mr-1"></i> Member
-                        </button>
-                        <button type="button" onclick="selectOnboardingRole('coach')" id="cardRoleCoach" class="text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-bold transition hover:border-teal-400">
-                            <i class="fa-solid fa-user-tie mr-1"></i> Coach
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+                    <div class="relative">
+                        <input type="password" id="loginPassword" required placeholder="Masukkan password"
+                            class="w-full px-4 py-3 pr-11 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" />
+                        <button type="button" onclick="togglePasswordVisibility('loginPassword', this)"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 text-xs font-medium px-1">
+                            Lihat
                         </button>
                     </div>
+                </div>
+                <label class="flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer select-none">
+                    <input type="checkbox" id="rememberMeLogin" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+                    <span>Tetap login (Ingat saya di perangkat ini)</span>
+                </label>
+                <button type="submit"
+                    class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 transition active:scale-[0.99]">
+                    Masuk ke Akun &rarr;
+                </button>
+            </form>
+
+            <!-- Register Form -->
+            <form id="registerForm" onsubmit="handleRegister(event)" class="p-6 space-y-3.5 hidden">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Daftar Sebagai</label>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-700 text-sm font-medium transition">
+                            <input type="radio" name="regRole" value="member" checked onchange="toggleCoachField()" class="sr-only" />
+                            <span>Customer</span>
+                        </label>
+                        <label class="flex items-center justify-center gap-2 p-2.5 rounded-xl border border-slate-200 cursor-pointer has-[:checked]:border-emerald-600 has-[:checked]:bg-emerald-50 has-[:checked]:text-emerald-700 text-sm font-medium transition">
+                            <input type="radio" name="regRole" value="coach" onchange="toggleCoachField()" class="sr-only" />
+                            <span>Coach</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label for="regName" class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-                        <input type="text" id="regName" required placeholder="cth: Rina Marlina" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                            <label for="regWhatsapp" class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp Aktif *</label>
-                            <input type="tel" id="regWhatsapp" required placeholder="cth: 081234567890" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                        </div>
-                        <div>
-                            <label for="regCity" class="block text-xs font-semibold text-slate-600 mb-1">Kota Domisili *</label>
-                            <input type="text" id="regCity" required placeholder="cth: Surabaya" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                        </div>
-                    </div>
-                    <div id="regCoachWrapper">
-                        <label for="regCoach" class="block text-xs font-semibold text-slate-600 mb-1">Pilih Coach Anda *</label>
-                        <select id="regCoach" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                            <option value="">-- Pilih Coach Pendamping --</option>
-                        </select>
-                        <p class="text-[11px] text-slate-400 mt-1"><i class="fa-solid fa-circle-info mr-1"></i>Setiap member baru wajib memiliki coach pendamping.</p>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+                        <input type="text" id="regName" required placeholder="Nama lengkap"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
                     </div>
                     <div>
-                        <label for="regUsername" class="block text-xs font-semibold text-slate-600 mb-1">Username (tanpa spasi) *</label>
-                        <input type="text" id="regUsername" required placeholder="cth: rina99" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white lowercase">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Username *</label>
+                        <input type="text" id="regUsername" required placeholder="tanpa spasi"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp Aktif *</label>
+                        <input type="tel" id="regWhatsapp" required placeholder="0812xxxxxxxx"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
                     </div>
                     <div>
-                        <label for="regPassword" class="block text-xs font-semibold text-slate-600 mb-1">Password *</label>
-                        <div class="relative">
-                            <input type="password" id="regPassword" required minlength="4" placeholder="Minimal 4 karakter" class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-3.5 pr-10 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                            <button type="button" onclick="togglePasswordVisibility('regPassword', this)" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
-                                <i class="fa-solid fa-eye text-sm"></i>
-                            </button>
-                        </div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kota Domisili *</label>
+                        <input type="text" id="regCity" required placeholder="Contoh: Blitar"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
                     </div>
-                    <button type="submit" id="btnRegisterSubmit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center space-x-2">
-                        <span>Daftar & Masuk</span>
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </button>
-                </form>
-            </div>
+                </div>
+                <div id="coachSelectWrapper">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Coach Pendamping *</label>
+                    <select id="regCoach" required
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm">
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password *</label>
+                    <input type="password" id="regPassword" required minlength="4" placeholder="Minimal 4 karakter"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+                </div>
+                <label class="flex items-center gap-2.5 text-sm text-slate-600 cursor-pointer select-none pt-1">
+                    <input type="checkbox" id="rememberMeReg" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300" />
+                    <span>Tetap login di perangkat ini</span>
+                </label>
+                <button type="submit"
+                    class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-sm shadow-lg shadow-emerald-600/20 transition active:scale-[0.99]">
+                    Daftar &amp; Mulai Tracking
+                </button>
+            </form>
         </div>
     </div>
 
-    <!-- ============================================== -->
-    <!-- MODAL: UPGRADE KE COACH                        -->
-    <!-- ============================================== -->
-    <div id="upgradeCoachModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden fade-in p-6 text-center space-y-4">
-            <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto text-2xl">
-                <i class="fa-solid fa-crown"></i>
-            </div>
-            <div>
-                <h3 class="font-bold text-slate-800 text-lg">Upgrade ke Coach?</h3>
-                <p class="text-sm text-slate-500 mt-1">Akun Anda akan mendapatkan akses penuh ke <b>Menu Member + Panel Coach</b> untuk mengelola dan memantau seluruh anggota klub.</p>
-            </div>
-            <div class="flex gap-2 justify-center pt-2">
-                <button onclick="closeUpgradeCoachModal()" class="flex-1 px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Nanti Saja</button>
-                <button onclick="confirmUpgradeToCoach()" class="flex-1 px-4 py-2.5 text-sm font-semibold bg-amber-500 hover:bg-amber-600 text-white rounded-xl shadow-sm transition">Ya, Upgrade</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Main Container -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 pb-20">
-
-        <!-- Loading Overlay -->
-        <div id="loadingBanner" class="mb-6 bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 flex items-center justify-center space-x-3 text-emerald-700">
-            <i class="fa-solid fa-circle-notch fa-spin text-xl"></i>
-            <span class="text-sm font-medium">Memuat data klub nutrisi...</span>
-        </div>
-
-        <!-- Toast / Notification Container -->
-        <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col space-y-2 pointer-events-none"></div>
-
-        <!-- ============================================== -->
-        <!-- VIEW 1: MODE ANGGOTA (MEMBER VIEW)             -->
-        <!-- ============================================== -->
-        <section id="viewMember" class="fade-in space-y-6">
-
-            <!-- Member Selector Card -->
-            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-                    <div>
-                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-id-card text-emerald-600"></i>
-                            Profil & Progres Pribadi
-                        </h2>
-                        <p class="text-sm text-slate-500 mt-0.5">Pilih nama atau ID Anda untuk melihat dan mencatat progres harian secara privat.</p>
+    <!-- MAIN APP -->
+    <div id="mainApp" class="hidden min-h-screen flex flex-col">
+        <!-- Top Header -->
+        <header class="sticky top-0 z-30 glass border-b border-slate-200/80 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 text-white font-extrabold flex items-center justify-center shadow-md shrink-0 text-sm">
+                        JLB
                     </div>
-                    <div class="w-full md:w-80">
-                        <label for="memberSelect" class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Pilih Anggota</label>
-                        <select id="memberSelect" onchange="onSelectMember(this.value)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white transition">
-                            <option value="">-- Memuat Daftar Anggota --</option>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-bold text-slate-900 leading-tight truncate text-sm sm:text-base">JLB Tracker</h1>
+                            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-100 text-emerald-700">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Mode Pratinjau
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 truncate">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <div class="hidden md:flex flex-col text-right mr-1">
+                        <span id="headerUserName" class="text-xs font-semibold text-slate-800"></span>
+                        <span id="headerUserRole" class="text-[10px] font-medium text-emerald-600 uppercase"></span>
+                    </div>
+                    <button id="upgradeCoachBtn" onclick="openUpgradeModal()" class="hidden px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 text-xs font-semibold transition">
+                        Upgrade Coach
+                    </button>
+                    <button onclick="handleLogout()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-600 text-xs font-semibold transition border border-slate-200/80">
+                        Keluar
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Coach Sub-Navigation Tabs (Only visible to Coach) -->
+        <div id="coachSubNav" class="hidden bg-white border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-1 py-2">
+                <button id="navCoachPanel" onclick="setActiveView('coach')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                    Panel Coach
+                </button>
+                <button id="navCustomerPanel" onclick="setActiveView('customer')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition">
+                    Mode Customer
+                </button>
+            </div>
+        </div>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+            <!-- VIEW: MODE CUSTOMER -->
+            <section id="customerView" class="space-y-6 fade-in">
+                <!-- Member Selector Banner -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+                    <div>
+                        <p class="text-xs font-semibold text-emerald-600 uppercase tracking-wider">Mode Customer</p>
+                        <h2 id="customerWelcomeTitle" class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">Progres Harian Saya</h2>
+                    </div>
+                    <div class="w-full sm:w-64">
+                        <label class="block text-[11px] font-medium text-slate-500 mb-1">Profil Customer</label>
+                        <select id="customerMemberSelect" onchange="onSelectCustomerMember(this.value)"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500 disabled:opacity-75 disabled:cursor-not-allowed">
                         </select>
                     </div>
                 </div>
-            </div>
 
-            <!-- Active Member Dashboard (Shown when a member is selected) -->
-            <div id="memberDashboardContent" class="hidden space-y-6">
+                <!-- 8 Metric Summary Cards -->
+                <div id="metricCardsGrid" class="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4"></div>
 
-                <!-- Metric Delta Cards -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" id="memberMetricCards">
-                    <!-- Populated via JS -->
-                </div>
-
-                <!-- Grid: Input Form + Interactive Chart -->
+                <!-- Input Form & Chart -->
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-                    <!-- Check-in Form (Left / 5 cols) -->
-                    <div class="lg:col-span-5">
-                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                            <div class="bg-emerald-50 px-5 py-4 border-b border-emerald-100 flex items-center justify-between">
-                                <h3 class="font-bold text-emerald-900 flex items-center gap-2">
-                                    <i class="fa-solid fa-weight-scale text-emerald-600"></i>
-                                    Form Check-In Harian
-                                </h3>
-                                <span class="text-xs font-semibold bg-emerald-100 text-emerald-700 px-2.5 py-1 rounded-full" id="formMemberBadge">Anggota</span>
+                    <!-- Check-In Form -->
+                    <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-slate-900">Form Check-In Harian</h3>
+                                <p class="text-xs text-slate-500">Catat hasil timbang &amp; komposisi tubuh Anda</p>
                             </div>
-                            <form id="checkInForm" onsubmit="handleCheckInSubmit(event)" class="p-5 space-y-4">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Timbang *</label>
-                                    <input type="date" id="inputDate" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Berat Badan (kg) *</label>
-                                        <input type="number" step="0.1" id="inputWeight" placeholder="cth: 68.5" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">% Lemak Tubuh *</label>
-                                        <input type="number" step="0.1" id="inputBodyFat" placeholder="cth: 28.4" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Massa Otot (kg) *</label>
-                                        <input type="number" step="0.1" id="inputMuscle" placeholder="cth: 45.2" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Visceral Fat *</label>
-                                        <input type="number" step="0.5" id="inputVisceral" placeholder="cth: 7" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kadar Air (%) *</label>
-                                        <input type="number" step="0.1" id="inputWater" placeholder="cth: 52.5" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Rating Fisik (1-9) *</label>
-                                        <input type="number" min="1" max="9" step="1" id="inputPhysique" placeholder="cth: 5" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                </div>
-
-                                <div class="grid grid-cols-2 gap-3">
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Usia Metabolik (thn) *</label>
-                                        <input type="number" step="1" id="inputMetabolicAge" placeholder="cth: 32" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                    <div>
-                                        <label class="block text-xs font-semibold text-slate-600 mb-1">Massa Tulang (kg) *</label>
-                                        <input type="number" step="0.1" id="inputBoneMass" placeholder="cth: 2.6" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Lingkar Perut (cm) <span class="text-slate-400 font-normal">(Opsional)</span></label>
-                                    <input type="number" step="0.5" id="inputWaist" placeholder="cth: 82" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                                </div>
-
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan / Aktivitas Hari Ini</label>
-                                    <textarea id="inputNotes" rows="2" placeholder="cth: Minum 2.5L air, jalan pagi 30 menit..." class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white resize-none"></textarea>
-                                </div>
-
-                                <button type="submit" id="btnSubmitLog" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-semibold py-3 rounded-xl shadow-sm transition flex items-center justify-center space-x-2">
-                                    <i class="fa-solid fa-paper-plane"></i>
-                                    <span>Simpan Laporan Hari Ini</span>
-                                </button>
-                            </form>
                         </div>
+                        <form id="checkInForm" onsubmit="handleCheckInSubmit(event)" class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Timbang</label>
+                                <input type="date" id="inDate" required
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Berat Badan (kg)</label>
+                                    <input type="number" step="0.1" id="inWeight" required placeholder="70.5"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Body Fat (%)</label>
+                                    <input type="number" step="0.1" id="inBodyFat" required placeholder="24.0"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Massa Otot (kg)</label>
+                                    <input type="number" step="0.1" id="inMuscle" required placeholder="48.2"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Visceral Fat</label>
+                                    <input type="number" step="0.5" id="inVisceral" required placeholder="8"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kadar Air (%)</label>
+                                    <input type="number" step="0.1" id="inWater" required placeholder="53.5"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Rating Fisik (1-9)</label>
+                                    <input type="number" min="1" max="9" step="1" id="inPhysique" required placeholder="5"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Usia Metabolik (thn)</label>
+                                    <input type="number" step="1" id="inMetabolicAge" required placeholder="32"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Massa Tulang (kg)</label>
+                                    <input type="number" step="0.1" id="inBoneMass" required placeholder="2.6"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (Opsional)</label>
+                                <input type="text" id="inNotes" placeholder="Contoh: Sudah olahraga pagi 30 menit"
+                                    class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                            </div>
+                            <button type="submit"
+                                class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-sm shadow-md transition active:scale-[0.99]">
+                                Simpan Laporan Hari Ini
+                            </button>
+                        </form>
                     </div>
 
-                    <!-- Chart Panel (Right / 7 cols) -->
-                    <div class="lg:col-span-7 flex flex-col space-y-6">
-                        <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex-1 flex flex-col">
-                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-                                <div>
-                                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
-                                        <i class="fa-solid fa-chart-line text-teal-600"></i>
-                                        Grafik Tren Perkembangan
-                                    </h3>
-                                    <p class="text-xs text-slate-500">Pantau perubahan harian dari waktu ke waktu</p>
-                                </div>
-                                <div class="flex flex-wrap gap-1.5" id="chartMetricToggle">
-                                    <button onclick="setChartView('weight')" data-chart="weight" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition">Berat (kg)</button>
-                                    <button onclick="setChartView('bodyFat')" data-chart="bodyFat" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Body Fat (%)</button>
-                                    <button onclick="setChartView('muscleMass')" data-chart="muscleMass" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Otot (kg)</button>
-                                    <button onclick="setChartView('visceral')" data-chart="visceral" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Visceral</button>
-                                    <button onclick="setChartView('water')" data-chart="water" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Kadar Air (%)</button>
-                                    <button onclick="setChartView('physique')" data-chart="physique" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Rating Fisik</button>
-                                    <button onclick="setChartView('metabolicAge')" data-chart="metabolicAge" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Usia Metab.</button>
-                                    <button onclick="setChartView('boneMass')" data-chart="boneMass" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Tulang (kg)</button>
-                                    <button onclick="setChartView('all')" data-chart="all" class="chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition">Semua</button>
-                                </div>
-                            </div>
-                            <div class="relative w-full h-72 sm:h-80">
-                                <canvas id="memberChart"></canvas>
+                    <!-- Progress Chart -->
+                    <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-slate-900">Grafik Perkembangan</h3>
+                                <p class="text-xs text-slate-500">Klik label di atas grafik untuk sembunyikan/tampilkan garis</p>
                             </div>
                         </div>
-
-                        <!-- Personal History Table -->
-                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                                <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-                                    <i class="fa-solid fa-clock-rotate-left text-emerald-600"></i>
-                                    Riwayat Timbangan Saya
-                                </h3>
-                                <span id="memberLogCount" class="text-xs font-medium text-slate-500">0 catatan</span>
-                            </div>
-                            <div class="overflow-x-auto">
-                                <table class="w-full text-left border-collapse text-sm">
-                                    <thead>
-                                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
-                                            <th class="px-4 py-3 font-semibold whitespace-nowrap">Tanggal</th>
-                                            <th class="px-4 py-3 font-semibold text-right whitespace-nowrap">Berat</th>
-                                            <th class="px-4 py-3 font-semibold text-right whitespace-nowrap">Fat %</th>
-                                            <th class="px-4 py-3 font-semibold text-right whitespace-nowrap">Otot</th>
-                                            <th class="px-4 py-3 font-semibold text-right whitespace-nowrap">Visceral</th>
-                                            <th class="px-4 py-3 font-semibold text-right whitespace-nowrap">Air %</th>
-                                            <th class="px-4 py-3 font-semibold text-center whitespace-nowrap">R. Fisik</th>
-                                            <th class="px-4 py-3 font-semibold text-right whitespace-nowrap">Usia Met.</th>
-                                            <th class="px-4 py-3 font-semibold text-right whitespace-nowrap">Tulang</th>
-                                            <th class="px-4 py-3 font-semibold whitespace-nowrap">Catatan</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="memberHistoryBody" class="divide-y divide-slate-100">
-                                        <!-- Populated via JS -->
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="relative flex-1 min-h-[290px]">
+                            <canvas id="customerChart"></canvas>
                         </div>
                     </div>
                 </div>
-            </div>
-        </section>
 
-        <!-- ============================================== -->
-        <!-- VIEW 2: MODE COACH / ADMIN                     -->
-        <!-- ============================================== -->
-        <section id="viewCoach" class="hidden fade-in space-y-6">
-
-            <!-- Coach Header Actions -->
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div>
-                    <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-chart-pie text-emerald-600"></i>
-                        Dashboard Coach & Admin
-                    </h2>
-                    <p class="text-sm text-slate-500">Ringkasan seluruh anggota klub, manajemen member, dan ekspor laporan.</p>
+                <!-- Personal History Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                        <h3 class="font-bold text-slate-900">Riwayat Check-In Pribadi</h3>
+                        <span id="customerLogCount" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 data</span>
+                    </div>
+                    <div class="overflow-x-auto custom-scroll">
+                        <table class="w-full text-sm text-left whitespace-nowrap">
+                            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-4 py-3">Tanggal</th>
+                                    <th class="px-4 py-3">BB (kg)</th>
+                                    <th class="px-4 py-3">Fat (%)</th>
+                                    <th class="px-4 py-3">Otot (kg)</th>
+                                    <th class="px-4 py-3">Visceral</th>
+                                    <th class="px-4 py-3">Air (%)</th>
+                                    <th class="px-4 py-3">Rating</th>
+                                    <th class="px-4 py-3">Usia Met.</th>
+                                    <th class="px-4 py-3">Tulang</th>
+                                    <th class="px-4 py-3">Catatan</th>
+                                    <th class="px-4 py-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="customerHistoryBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
                 </div>
-                <div class="flex flex-wrap gap-2">
-                    <button onclick="openAddMemberModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center space-x-2">
-                        <i class="fa-solid fa-user-plus"></i>
-                        <span>Tambah Anggota</span>
-                    </button>
-                    <button onclick="exportToCSV()" class="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition flex items-center space-x-2">
-                        <i class="fa-solid fa-file-csv text-emerald-600"></i>
-                        <span>Ekspor CSV</span>
-                    </button>
-                </div>
-            </div>
+            </section>
 
-            <!-- Coach Summary KPI Cards -->
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center space-x-4">
-                    <div class="w-12 h-12 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl">
-                        <i class="fa-solid fa-users"></i>
+            <!-- VIEW: PANEL COACH -->
+            <section id="coachView" class="hidden space-y-6 fade-in">
+                <!-- Single KPI Card: Total Anggota Aktif -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex items-center gap-4 min-w-[260px]">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xl">
+                            <span id="kpiTotalMembers">0</span>
+                        </div>
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Anggota Aktif</p>
+                            <p class="text-sm text-slate-700 font-medium mt-0.5">Terdaftar di JLB Tracker</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="openAddMemberModal()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                            + Tambah Anggota
+                        </button>
+                        <button onclick="exportToCSV()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+                            Ekspor CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Member Management Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="font-bold text-slate-900">Daftar &amp; Data Anggota</h3>
+                        <input type="text" id="coachSearchInput" oninput="renderCoachTable()" placeholder="Cari nama / ID / kota..."
+                            class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                    </div>
+                    <div class="overflow-x-auto custom-scroll">
+                        <table class="w-full text-sm text-left whitespace-nowrap">
+                            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider">
+                                <tr>
+                                    <th class="px-4 py-3">ID / Nama</th>
+                                    <th class="px-4 py-3">WhatsApp</th>
+                                    <th class="px-4 py-3">Kota</th>
+                                    <th class="px-4 py-3">BB Terakhir</th>
+                                    <th class="px-4 py-3">Perubahan BB</th>
+                                    <th class="px-4 py-3">Body Fat</th>
+                                    <th class="px-4 py-3">Visceral</th>
+                                    <th class="px-4 py-3 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coachMembersBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Coach Progress Chart -->
+                <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h3 class="font-bold text-slate-900">Grafik Progres Anggota</h3>
+                            <p class="text-xs text-slate-500">Menampilkan: <span id="coachChartMemberName" class="font-semibold text-emerald-700">-</span></p>
+                        </div>
+                    </div>
+                    <div class="relative h-[300px]">
+                        <canvas id="coachChart"></canvas>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal: Edit / Tambah Member -->
+    <div id="memberModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="memberModalTitle" class="font-bold text-slate-900">Edit Data Anggota</h3>
+                <button onclick="closeMemberModal()" class="text-slate-400 hover:text-slate-600 font-bold text-lg">&times;</button>
+            </div>
+            <form onsubmit="saveMemberForm(event)" class="p-5 space-y-3.5">
+                <input type="hidden" id="editMemberId" />
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kode / ID</label>
+                        <input type="text" id="editMemberCode" required placeholder="JLB-004"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                     </div>
                     <div>
-                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Anggota Aktif</p>
-                        <p class="text-2xl font-extrabold text-slate-800" id="coachTotalMembers">0</p>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kota Domisili</label>
+                        <input type="text" id="editMemberCity" placeholder="Blitar"
+                            class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                     </div>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center space-x-4">
-                    <div class="w-12 h-12 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center text-xl">
-                        <i class="fa-solid fa-clipboard-list"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Total Laporan Masuk</p>
-                        <p class="text-2xl font-extrabold text-slate-800" id="coachTotalLogs">0</p>
-                    </div>
-                </div>
-                <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center space-x-4">
-                    <div class="w-12 h-12 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl">
-                        <i class="fa-solid fa-arrow-trend-down"></i>
-                    </div>
-                    <div>
-                        <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Rata-rata Perubahan BB</p>
-                        <p class="text-2xl font-extrabold text-slate-800" id="coachAvgWeightChange">0.0 kg</p>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Member Summary Cards Grid -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-                <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
-                        <i class="fa-solid fa-address-book text-emerald-600"></i>
-                        Daftar & Ringkasan Progres Anggota
-                    </h3>
-                    <div class="relative w-full sm:w-64">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" id="coachFilterInput" oninput="renderCoachTable()" placeholder="Cari nama atau ID anggota..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
-                    </div>
-                </div>
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse text-sm">
-                        <thead>
-                            <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
-                                <th class="px-4 py-3 font-semibold">ID</th>
-                                <th class="px-4 py-3 font-semibold">Nama Anggota</th>
-                                <th class="px-4 py-3 font-semibold text-right">BB Awal</th>
-                                <th class="px-4 py-3 font-semibold text-right">BB Terbaru</th>
-                                <th class="px-4 py-3 font-semibold text-right">Selisih BB</th>
-                                <th class="px-4 py-3 font-semibold text-right">Fat % Terbaru</th>
-                                <th class="px-4 py-3 font-semibold text-right">Air %</th>
-                                <th class="px-4 py-3 font-semibold text-center">R. Fisik</th>
-                                <th class="px-4 py-3 font-semibold text-right">Usia Met.</th>
-                                <th class="px-4 py-3 font-semibold text-right">Tulang</th>
-                                <th class="px-4 py-3 font-semibold text-center">Jml Log</th>
-                                <th class="px-4 py-3 font-semibold text-center">Aksi</th>
-                            </tr>
-                        </thead>
-                        <tbody id="coachMembersBody" class="divide-y divide-slate-100">
-                            <!-- Populated via JS -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Coach Selected Member Detail Chart -->
-            <div id="coachChartPanel" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100">
-                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-                    <div>
-                        <h3 class="font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-chart-area text-teal-600"></i>
-                            Grafik Progres Anggota: <span id="coachChartMemberName" class="text-emerald-600">-</span>
-                        </h3>
-                        <p class="text-xs text-slate-500">Klik tombol "Lihat Grafik" pada tabel di atas untuk mengganti anggota.</p>
-                    </div>
-                </div>
-                <div class="relative w-full h-72 sm:h-80">
-                    <canvas id="coachChart"></canvas>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- ============================================== -->
-    <!-- MODAL: TAMBAH ANGGOTA BARU                     -->
-    <!-- ============================================== -->
-    <div id="addMemberModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden fade-in">
-            <div class="bg-emerald-600 px-5 py-4 text-white flex items-center justify-between">
-                <h3 class="font-bold text-base flex items-center gap-2">
-                    <i class="fa-solid fa-user-plus"></i>
-                    Tambah Anggota Baru
-                </h3>
-                <button onclick="closeAddMemberModal()" class="text-emerald-100 hover:text-white p-1">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <form id="addMemberForm" onsubmit="handleAddMember(event)" class="p-5 space-y-4">
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">ID Anggota *</label>
-                    <input type="text" id="newMemberCode" placeholder="cth: NC-005" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white uppercase">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-                    <input type="text" id="newMemberName" placeholder="cth: Dewi Lestari" required class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
+                    <input type="text" id="editMemberName" required placeholder="Nama anggota"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Target Berat Badan (kg) <span class="text-slate-400 font-normal">(Opsional)</span></label>
-                    <input type="number" step="0.1" id="newMemberTarget" placeholder="cth: 58.0" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">No. WhatsApp</label>
+                    <input type="tel" id="editMemberWA" placeholder="0812xxxxxxxx"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
-                    <button type="button" onclick="closeAddMemberModal()" class="px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">Batal</button>
-                    <button type="submit" id="btnSaveMember" class="px-5 py-2.5 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-sm transition">Simpan Anggota</button>
+                    <button type="button" onclick="closeMemberModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">
+                        Batal
+                    </button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">
+                        Simpan Data
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ============================================== -->
-    <!-- MODAL: KONFIRMASI HAPUS (CUSTOM, NO alert())   -->
-    <!-- ============================================== -->
-    <div id="confirmDeleteModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full overflow-hidden fade-in p-6 text-center space-y-4">
-            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
-                <i class="fa-solid fa-trash-can"></i>
-            </div>
+    <!-- Modal: Confirm Delete -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl fade-in text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-xl font-bold">!</div>
             <div>
-                <h3 class="font-bold text-slate-800 text-base">Hapus Anggota?</h3>
-                <p class="text-sm text-slate-500 mt-1" id="confirmDeleteText">Data anggota ini dan riwayatnya akan dihapus dari tampilan klub.</p>
+                <h3 id="confirmTitle" class="font-bold text-slate-900">Hapus Data?</h3>
+                <p id="confirmMessage" class="text-sm text-slate-500 mt-1">Tindakan ini tidak dapat dibatalkan.</p>
             </div>
-            <div class="flex gap-2 justify-center pt-2">
-                <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2.5 text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Batal</button>
-                <button id="btnConfirmDelete" class="flex-1 px-4 py-2.5 text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white rounded-xl shadow-sm transition">Ya, Hapus</button>
+            <div class="flex gap-2 justify-center">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600 hover:bg-slate-50">Batal</button>
+                <button id="confirmOkBtn" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">Ya, Hapus</button>
             </div>
         </div>
     </div>
 
-    <!-- ============================================== -->
-    <!-- FIREBASE & APPLICATION SCRIPT                  -->
-    <!-- ============================================== -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, addDoc, deleteDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    <!-- Modal: Upgrade to Coach -->
+    <div id="upgradeModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl fade-in text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-xl font-bold">★</div>
+            <div>
+                <h3 class="font-bold text-slate-900">Upgrade ke Akun Coach?</h3>
+                <p class="text-sm text-slate-500 mt-1">Anda akan mendapatkan akses penuh ke Panel Coach untuk mengelola data anggota klub.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="document.getElementById('upgradeModal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-sm font-medium text-slate-600">Batal</button>
+                <button onclick="confirmUpgradeToCoach()" class="flex-1 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold">Upgrade</button>
+            </div>
+        </div>
+    </div>
 
-        // Environment Globals
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'nutritrack-club-default';
+    <script>
+        // =========================
+        // FIREBASE CONFIGURATION
+        // =========================
         const firebaseConfig = {
-  apiKey: "AIzaSyDunw2-khyB9SsqfMiZAgcadzgX9OEbqIU",
-  authDomain: "jlb-tracker24.firebaseapp.com",
-  projectId: "jlb-tracker24",
-  storageBucket: "jlb-tracker24.firebasestorage.app",
-  messagingSenderId: "306009689041",
-  appId: "1:306009689041:web:d485d7ec2fa6b8bfdfaef0"
-};
+            apiKey: "AIzaSyDunw2-khyB9SsqfMiZAgcadzgX9OEbqIU",
+            authDomain: "jlb-tracker24.firebaseapp.com",
+            projectId: "jlb-tracker24",
+            storageBucket: "jlb-tracker24.firebasestorage.app",
+            messagingSenderId: "306009689041",
+            appId: "1:306009689041:web:d485d7ec2fa6b8bfdfaef0"
+        };
 
-        // App State
-        let db = null;
-        let auth = null;
-        let currentUser = null;
-        let isOfflineMode = false;
-
-        let members = [];
-        let logs = [];
-        let selectedMemberId = '';
-        let coachChartMemberId = '';
-        let activeChartMetric = 'weight';
-        let userRole = null; // 'member' | 'coach'
-        let selectedOnboardingRole = 'member';
-        let userDisplayName = '';
-        let currentAccount = null; // Logged-in user account object
-
-        // Local/Seeded Accounts for Login & Registration
-        let accounts = [
-            { username: 'coach', password: '123456', name: 'Coach JLB', role: 'coach', memberCode: null },
-            { username: 'budi', password: '123456', name: 'Budi Santoso', role: 'member', memberCode: 'NC-001' },
-            { username: 'siti', password: '123456', name: 'Siti Rahayu', role: 'member', memberCode: 'NC-002' },
-            { username: 'andi', password: '123456', name: 'Andi Wijaya', role: 'member', memberCode: 'NC-003' }
+        // =========================
+        // IN-MEMORY DATA (PREVIEW)
+        // =========================
+        const SEED_ACCOUNTS = [
+            { id: 'acc-coach', username: 'coach', password: '123456', role: 'coach', name: 'Coach Riza', whatsapp: '081234567890', city: 'Blitar' },
+            { id: 'acc-budi', username: 'budi', password: '123456', role: 'member', name: 'Budi Santoso', whatsapp: '081298765432', city: 'Blitar', coachId: 'acc-coach', memberId: 'mem-1' },
+            { id: 'acc-siti', username: 'siti', password: '123456', role: 'member', name: 'Siti Rahma', whatsapp: '085612345678', city: 'Malang', coachId: 'acc-coach', memberId: 'mem-2' }
         ];
 
-        let memberChartInstance = null;
-        let coachChartInstance = null;
-        let deleteTargetMemberId = null;
-
-        // ==============================================
-        // AUTH: LOGIN, REGISTER & ROLE ACCESS CONTROL
-        // ==============================================
-        function populateCoachOptions() {
-            const select = document.getElementById('regCoach');
-            if (!select) return;
-            const coachAccounts = accounts.filter(a => a.role === 'coach');
-            const prevVal = select.value;
-            select.innerHTML = '<option value="">-- Pilih Coach Pendamping --</option>';
-            coachAccounts.forEach(c => {
-                const opt = document.createElement('option');
-                opt.value = c.username;
-                opt.textContent = c.name;
-                select.appendChild(opt);
-            });
-            if (prevVal && coachAccounts.some(c => c.username === prevVal)) {
-                select.value = prevVal;
-            }
-        }
-
-        window.switchAuthTab = function(tab) {
-            const loginForm = document.getElementById('formAuthLogin');
-            const regForm = document.getElementById('formAuthRegister');
-            const tabLogin = document.getElementById('tabAuthLogin');
-            const tabReg = document.getElementById('tabAuthRegister');
-            hideAuthError();
-
-            if (tab === 'login') {
-                loginForm.classList.remove('hidden');
-                regForm.classList.add('hidden');
-                tabLogin.className = 'flex-1 py-3.5 text-sm font-bold text-emerald-700 border-b-2 border-emerald-600 bg-white transition';
-                tabReg.className = 'flex-1 py-3.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 transition';
-            } else {
-                populateCoachOptions();
-                loginForm.classList.add('hidden');
-                regForm.classList.remove('hidden');
-                tabReg.className = 'flex-1 py-3.5 text-sm font-bold text-emerald-700 border-b-2 border-emerald-600 bg-white transition';
-                tabLogin.className = 'flex-1 py-3.5 text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-slate-700 transition';
-            }
-        };
-
-        window.togglePasswordVisibility = function(inputId, btn) {
-            const input = document.getElementById(inputId);
-            const icon = btn.querySelector('i');
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.classList.replace('fa-eye', 'fa-eye-slash');
-            } else {
-                input.type = 'password';
-                icon.classList.replace('fa-eye-slash', 'fa-eye');
-            }
-        };
-
-        function showAuthError(msg) {
-            document.getElementById('authErrorText').textContent = msg;
-            document.getElementById('authErrorBox').classList.remove('hidden');
-        }
-
-        function hideAuthError() {
-            document.getElementById('authErrorBox').classList.add('hidden');
-        }
-
-        window.selectOnboardingRole = function(role) {
-            selectedOnboardingRole = role;
-            const cardM = document.getElementById('cardRoleMember');
-            const cardC = document.getElementById('cardRoleCoach');
-            const submitBtn = document.getElementById('btnRegisterSubmit');
-            const coachWrapper = document.getElementById('regCoachWrapper');
-            const coachSelect = document.getElementById('regCoach');
-
-            if (role === 'member') {
-                cardM.className = 'text-center py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 text-emerald-800 text-xs font-bold transition';
-                cardC.className = 'text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-bold transition hover:border-teal-400';
-                submitBtn.className = 'w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center space-x-2';
-                coachWrapper.classList.remove('hidden');
-                coachSelect.required = true;
-            } else {
-                cardC.className = 'text-center py-2.5 px-3 rounded-xl border-2 border-teal-500 bg-teal-50/70 text-teal-800 text-xs font-bold transition';
-                cardM.className = 'text-center py-2.5 px-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 text-xs font-bold transition hover:border-emerald-400';
-                submitBtn.className = 'w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3 rounded-xl shadow-md transition flex items-center justify-center space-x-2';
-                coachWrapper.classList.add('hidden');
-                coachSelect.required = false;
-            }
-        };
-
-        window.handleLoginSubmit = function(e) {
-            e.preventDefault();
-            hideAuthError();
-            const username = document.getElementById('loginUsername').value.trim().toLowerCase();
-            const password = document.getElementById('loginPassword').value;
-            const rememberMe = document.getElementById('loginRememberMe').checked;
-
-            const found = accounts.find(a => a.username === username && a.password === password);
-            if (!found) {
-                showAuthError('Username atau password salah. Silakan coba lagi atau daftar baru.');
-                return;
-            }
-
-            currentAccount = found;
-            userDisplayName = found.name;
-            userRole = found.role;
-
-            if (rememberMe) {
-                localStorage.setItem('jlb_saved_session', JSON.stringify(found));
-            } else {
-                localStorage.removeItem('jlb_saved_session');
-            }
-
-            // Auto-select member's own profile if logged in as member
-            if (found.role === 'member' && found.memberCode) {
-                const m = members.find(x => x.code === found.memberCode);
-                if (m) selectedMemberId = m.id;
-            }
-
-            document.getElementById('onboardingOverlay').classList.add('hidden');
-            applyRolePermissions();
-            refreshUI();
-            showToast(`Halo, ${userDisplayName}! Anda masuk sebagai ${userRole === 'coach' ? 'Coach' : 'Member'}.`);
-        };
-
-        window.handleRegisterSubmit = async function(e) {
-            e.preventDefault();
-            hideAuthError();
-            const name = document.getElementById('regName').value.trim();
-            const whatsapp = document.getElementById('regWhatsapp').value.trim();
-            const city = document.getElementById('regCity').value.trim();
-            const coachUsername = document.getElementById('regCoach').value;
-            const username = document.getElementById('regUsername').value.trim().toLowerCase().replace(/\s+/g, '');
-            const password = document.getElementById('regPassword').value;
-
-            if (selectedOnboardingRole === 'member' && !coachUsername) {
-                showAuthError('Silakan pilih coach pendamping Anda terlebih dahulu.');
-                return;
-            }
-
-            if (accounts.some(a => a.username === username)) {
-                showAuthError(`Username "${username}" sudah terdaftar. Silakan gunakan username lain.`);
-                return;
-            }
-
-            const selectedCoach = accounts.find(a => a.username === coachUsername && a.role === 'coach');
-            const coachName = selectedCoach ? selectedCoach.name : null;
-
-            let newMemberCode = null;
-            if (selectedOnboardingRole === 'member') {
-                const nextNum = String(members.length + 1).padStart(3, '0');
-                newMemberCode = `NC-${nextNum}`;
-                // Also register into club members list
-                if (isOfflineMode) {
-                    const newMem = { id: 'local-' + Date.now(), code: newMemberCode, name, whatsapp, city, coachUsername, coachName, targetWeight: null };
-                    members.push(newMem);
-                    selectedMemberId = newMem.id;
-                } else if (db && currentUser) {
-                    try {
-                        const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'club_members');
-                        const docRef = await addDoc(membersCol, { code: newMemberCode, name, whatsapp, city, coachUsername, coachName, targetWeight: null, createdAt: serverTimestamp() });
-                        selectedMemberId = docRef.id;
-                    } catch (err) {
-                        console.error('Failed to add member on register:', err);
-                    }
-                }
-            }
-
-            const newAcc = { username, password, name, whatsapp, city, coachUsername: selectedOnboardingRole === 'member' ? coachUsername : null, coachName: selectedOnboardingRole === 'member' ? coachName : null, role: selectedOnboardingRole, memberCode: newMemberCode };
-            accounts.push(newAcc);
-            currentAccount = newAcc;
-            userDisplayName = name;
-            userRole = selectedOnboardingRole;
-
-            document.getElementById('onboardingOverlay').classList.add('hidden');
-            applyRolePermissions();
-            refreshUI();
-            showToast(`Akun berhasil dibuat! Selamat datang, ${name}.`);
-        };
-
-        function applyRolePermissions() {
-            const desktopSwitcher = document.getElementById('desktopModeSwitcher');
-            const mobileSwitcher = document.getElementById('mobileModeSwitcher');
-            const upgradeBtn = document.getElementById('btnUpgradeCoachHeader');
-            const changeRoleBtn = document.getElementById('btnChangeRoleHeader');
-            const memberSelectEl = document.getElementById('memberSelect');
-
-            changeRoleBtn.classList.remove('hidden');
-
-            if (userRole === 'coach') {
-                // Coach gets both Member menu and Coach panel + full member dropdown
-                desktopSwitcher.classList.remove('hidden');
-                desktopSwitcher.classList.add('sm:flex');
-                mobileSwitcher.classList.remove('hidden');
-                upgradeBtn.classList.add('hidden');
-                if (memberSelectEl) memberSelectEl.disabled = false;
-                window.switchMode('coach');
-            } else {
-                // Member only gets Member view + locked to own profile + Upgrade button
-                desktopSwitcher.classList.add('hidden');
-                desktopSwitcher.classList.remove('sm:flex');
-                mobileSwitcher.classList.add('hidden');
-                upgradeBtn.classList.remove('hidden');
-                if (memberSelectEl) memberSelectEl.disabled = true;
-                window.switchMode('member');
-            }
-        }
-
-        window.openUpgradeCoachModal = function() {
-            const modal = document.getElementById('upgradeCoachModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        };
-
-        window.closeUpgradeCoachModal = function() {
-            const modal = document.getElementById('upgradeCoachModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
-
-        window.confirmUpgradeToCoach = function() {
-            userRole = 'coach';
-            if (currentAccount) {
-                currentAccount.role = 'coach';
-                if (localStorage.getItem('jlb_saved_session')) {
-                    localStorage.setItem('jlb_saved_session', JSON.stringify(currentAccount));
-                }
-            }
-            closeUpgradeCoachModal();
-            applyRolePermissions();
-            showToast('Selamat! Akun Anda berhasil di-upgrade ke Coach.');
-        };
-
-        window.resetRoleOnboarding = function() {
-            localStorage.removeItem('jlb_saved_session');
-            currentAccount = null;
-            userRole = null;
-            document.getElementById('loginPassword').value = '';
-            document.getElementById('onboardingOverlay').classList.remove('hidden');
-            switchAuthTab('login');
-        };
-
-        // Initial Seed Data for Demonstration
         const SEED_MEMBERS = [
-            { code: 'NC-001', name: 'Budi Santoso', targetWeight: 72.0 },
-            { code: 'NC-002', name: 'Siti Rahayu', targetWeight: 56.0 },
-            { code: 'NC-003', name: 'Andi Wijaya', targetWeight: 68.0 }
+            { id: 'mem-1', code: 'JLB-001', name: 'Budi Santoso', whatsapp: '081298765432', city: 'Blitar', coachId: 'acc-coach' },
+            { id: 'mem-2', code: 'JLB-002', name: 'Siti Rahma', whatsapp: '085612345678', city: 'Malang', coachId: 'acc-coach' },
+            { id: 'mem-3', code: 'JLB-003', name: 'Andi Wijaya', whatsapp: '082111223344', city: 'Kediri', coachId: 'acc-coach' }
         ];
 
-        function generateSeedLogs(memberDocs) {
-            const dates = ['2026-12-10', '2026-12-12', '2026-12-14', '2026-12-16'];
-            const profiles = {
-                'NC-001': {
-                    w: [80.2, 79.6, 79.0, 78.4],
-                    bf: [26.5, 26.1, 25.7, 25.3],
-                    m: [54.2, 54.4, 54.5, 54.8],
-                    vf: [11, 11, 10.5, 10],
-                    water: [51.0, 51.5, 52.0, 52.4],
-                    physique: [4, 4, 5, 5],
-                    metabolicAge: [41, 40, 39, 38],
-                    boneMass: [2.8, 2.8, 2.9, 2.9],
-                    waist: [94, 93, 92, 91],
-                    notes: ['Mulai program', 'Minum air 2.5L', 'Jalan pagi 30 mnt', 'Tidur cukup']
-                },
-                'NC-002': {
-                    w: [63.5, 63.0, 62.6, 62.1],
-                    bf: [31.2, 30.8, 30.4, 29.9],
-                    m: [40.1, 40.2, 40.4, 40.6],
-                    vf: [7, 7, 6.5, 6],
-                    water: [48.2, 48.6, 49.0, 49.5],
-                    physique: [5, 5, 5, 6],
-                    metabolicAge: [36, 35, 34, 33],
-                    boneMass: [2.2, 2.2, 2.2, 2.3],
-                    waist: [82, 81, 80, 79],
-                    notes: ['Check-in awal', 'Kurangi gorengan', 'Senam aerobik', 'Segar & fit']
-                },
-                'NC-003': {
-                    w: [74.0, 73.7, 73.2, 72.8],
-                    bf: [23.8, 23.5, 23.1, 22.8],
-                    m: [51.5, 51.7, 51.9, 52.2],
-                    vf: [9, 8.5, 8.5, 8],
-                    water: [53.4, 53.8, 54.1, 54.5],
-                    physique: [5, 5, 6, 6],
-                    metabolicAge: [34, 33, 33, 32],
-                    boneMass: [2.7, 2.7, 2.7, 2.8],
-                    waist: [88, 87.5, 87, 86],
-                    notes: ['Fokus protein', 'Latihan beban', 'Jogging sore', 'Energi bagus']
-                }
-            };
-            const seedData = [];
-
-            memberDocs.forEach(m => {
-                const p = profiles[m.code];
-                if (!p) return;
-                dates.forEach((d, idx) => {
-                    seedData.push({
-                        memberId: m.id,
-                        memberName: m.name,
-                        memberCode: m.code,
-                        date: d,
-                        weight: p.w[idx],
-                        bodyFat: p.bf[idx],
-                        muscleMass: p.m[idx],
-                        visceralFat: p.vf[idx],
-                        water: p.water[idx],
-                        physiqueRating: p.physique[idx],
-                        metabolicAge: p.metabolicAge[idx],
-                        boneMass: p.boneMass[idx],
-                        waist: p.waist[idx],
-                        notes: p.notes[idx]
-                    });
-                });
-            });
-            return seedData;
+        function generateSeedLogs() {
+            const rows = [
+                // Budi
+                { id: 'log-1', memberId: 'mem-1', date: '2026-12-01', weight: 78.4, bodyFat: 26.2, muscle: 54.1, visceralFat: 11, water: 52.0, physiqueRating: 4, metabolicAge: 41, boneMass: 2.9, notes: 'Hari pertama mulai program' },
+                { id: 'log-2', memberId: 'mem-1', date: '2026-12-06', weight: 77.6, bodyFat: 25.5, muscle: 54.3, visceralFat: 10.5, water: 52.8, physiqueRating: 5, metabolicAge: 40, boneMass: 2.9, notes: 'Rutin jalan pagi' },
+                { id: 'log-3', memberId: 'mem-1', date: '2026-12-12', weight: 76.8, bodyFat: 24.9, muscle: 54.5, visceralFat: 10, water: 53.4, physiqueRating: 5, metabolicAge: 39, boneMass: 2.9, notes: 'Minum air 3L/hari' },
+                { id: 'log-4', memberId: 'mem-1', date: '2026-12-18', weight: 76.1, bodyFat: 24.2, muscle: 54.7, visceralFat: 9.5, water: 54.1, physiqueRating: 6, metabolicAge: 38, boneMass: 3.0, notes: 'Badan terasa lebih ringan' },
+                // Siti
+                { id: 'log-5', memberId: 'mem-2', date: '2026-12-02', weight: 65.2, bodyFat: 31.4, muscle: 42.1, visceralFat: 7, water: 49.5, physiqueRating: 4, metabolicAge: 36, boneMass: 2.3, notes: 'Mulai jaga porsi makan' },
+                { id: 'log-6', memberId: 'mem-2', date: '2026-12-10', weight: 64.4, bodyFat: 30.8, muscle: 42.3, visceralFat: 6.5, water: 50.2, physiqueRating: 5, metabolicAge: 35, boneMass: 2.3, notes: 'Senam sore 3x seminggu' },
+                { id: 'log-7', memberId: 'mem-2', date: '2026-12-18', weight: 63.7, bodyFat: 30.1, muscle: 42.5, visceralFat: 6, water: 51.0, physiqueRating: 5, metabolicAge: 34, boneMass: 2.3, notes: 'Progres bagus!' },
+                // Andi
+                { id: 'log-8', memberId: 'mem-3', date: '2026-12-05', weight: 84.0, bodyFat: 28.0, muscle: 57.0, visceralFat: 13, water: 51.2, physiqueRating: 4, metabolicAge: 44, boneMass: 3.1, notes: 'Check-in awal' },
+                { id: 'log-9', memberId: 'mem-3', date: '2026-12-15', weight: 82.9, bodyFat: 27.2, muscle: 57.2, visceralFat: 12.5, water: 52.0, physiqueRating: 5, metabolicAge: 43, boneMass: 3.1, notes: 'Kurangi gorengan' }
+            ];
+            return rows;
         }
 
-        // Update Sync Status UI
-        function setSyncBadge(status, text) {
-            const el = document.getElementById('syncStatus');
-            const colorMap = {
-                online: 'bg-emerald-300',
-                syncing: 'bg-amber-300 animate-pulse',
-                offline: 'bg-rose-300'
-            };
-            el.innerHTML = `<span class="w-2 h-2 rounded-full ${colorMap[status] || colorMap.syncing}"></span><span class="hidden md:inline font-medium">${text}</span>`;
-        }
+        let accounts = [...SEED_ACCOUNTS];
+        let members = [...SEED_MEMBERS];
+        let logs = generateSeedLogs();
+        let currentUser = null;
+        let selectedMemberId = 'mem-1';
+        let coachChartMemberId = 'mem-1';
+        let customerChartInstance = null;
+        let coachChartInstance = null;
+        let pendingConfirmAction = null;
 
-        // Toast Notification Helper
+        // =========================
+        // UTILITIES
+        // =========================
         function showToast(message, type = 'success') {
             const container = document.getElementById('toastContainer');
-            const bg = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-700';
-            const icon = type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-circle-exclamation' : 'fa-info-circle';
-
-            const toast = document.createElement('div');
-            toast.className = `${bg} text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center space-x-2 pointer-events-auto fade-in`;
-            toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
-            container.appendChild(toast);
-
+            const el = document.createElement('div');
+            const colors = type === 'error'
+                ? 'bg-rose-600 text-white'
+                : type === 'warning'
+                ? 'bg-amber-500 text-white'
+                : 'bg-emerald-600 text-white';
+            el.className = `${colors} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium pointer-events-auto fade-in flex items-center gap-2`;
+            el.innerHTML = `<span>${type === 'error' ? '!' : '✓'}</span><span>${message}</span>`;
+            container.appendChild(el);
             setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.3s';
+                setTimeout(() => el.remove(), 300);
             }, 3000);
         }
 
-        // Initialize Firebase & Auth
-        async function initApp() {
-            if (!firebaseConfig) {
-                console.warn('Firebase config not found, using in-memory fallback.');
-                initInMemoryFallback();
-                return;
-            }
-
-            try {
-                const app = initializeApp(firebaseConfig);
-                auth = getAuth(app);
-                db = getFirestore(app);
-
-                // Sign in FIRST before Firestore queries (Rule 3)
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    await signInWithCustomToken(auth, __initial_auth_token);
-                } else {
-                    await signInAnonymously(auth);
-                }
-
-                onAuthStateChanged(auth, (user) => {
-                    if (user) {
-                        currentUser = user;
-                        setSyncBadge('online', 'Tersinkronisasi');
-                        subscribeToData();
-                    }
-                });
-            } catch (err) {
-                console.error('Firebase init error:', err);
-                initInMemoryFallback();
-            }
-        }
-
-        function initInMemoryFallback() {
-            isOfflineMode = true;
-            setSyncBadge('offline', 'Mode Lokal');
-            members = SEED_MEMBERS.map((m, i) => ({ id: 'local-' + i, ...m }));
-            logs = generateSeedLogs(members).map((l, i) => ({ id: 'log-' + i, ...l }));
-            document.getElementById('loadingBanner').classList.add('hidden');
-            refreshUI();
-        }
-
-        // Firestore Realtime Subscriptions (Rule 1 & Rule 2 compliant)
-        function subscribeToData() {
-            if (!currentUser) return;
-
-            const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'club_members');
-            const logsCol = collection(db, 'artifacts', appId, 'public', 'data', 'club_logs');
-
-            let membersLoaded = false;
-            let logsLoaded = false;
-            let seedTriggered = false;
-
-            const checkSeed = async () => {
-                if (membersLoaded && logsLoaded && members.length === 0 && !seedTriggered) {
-                    seedTriggered = true;
-                    await seedInitialData();
-                }
-                if (membersLoaded && logsLoaded) {
-                    document.getElementById('loadingBanner').classList.add('hidden');
-                }
-            };
-
-            onSnapshot(membersCol, (snapshot) => {
-                members = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                // Sort in memory (Rule 2)
-                members.sort((a, b) => (a.code || '').localeCompare(b.code || ''));
-                membersLoaded = true;
-                refreshUI();
-                checkSeed();
-            }, (error) => {
-                console.error('Error fetching members:', error);
-                showToast('Gagal memuat daftar anggota.', 'error');
-            });
-
-            onSnapshot(logsCol, (snapshot) => {
-                logs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
-                // Sort in memory by date ascending
-                logs.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-                logsLoaded = true;
-                refreshUI();
-                checkSeed();
-            }, (error) => {
-                console.error('Error fetching logs:', error);
-                showToast('Gagal memuat data timbangan.', 'error');
-            });
-        }
-
-        async function seedInitialData() {
-            if (!db || !currentUser) return;
-            try {
-                const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'club_members');
-                const logsCol = collection(db, 'artifacts', appId, 'public', 'data', 'club_logs');
-
-                const createdMembers = [];
-                for (const m of SEED_MEMBERS) {
-                    const docRef = await addDoc(membersCol, { ...m, createdAt: serverTimestamp() });
-                    createdMembers.push({ id: docRef.id, ...m });
-                }
-
-                const seedLogs = generateSeedLogs(createdMembers);
-                for (const l of seedLogs) {
-                    await addDoc(logsCol, { ...l, createdAt: serverTimestamp() });
-                }
-                showToast('Data contoh awal berhasil dimuat!', 'info');
-            } catch (e) {
-                console.error('Error seeding data:', e);
-            }
-        }
-
-        // Refresh All UI Components
-        function refreshUI() {
-            populateMemberDropdown();
-            if (!selectedMemberId && members.length > 0) {
-                selectedMemberId = members[0].id;
-                document.getElementById('memberSelect').value = selectedMemberId;
-            }
-            if (!coachChartMemberId && members.length > 0) {
-                coachChartMemberId = members[0].id;
-            }
-            renderMemberDashboard();
-            renderCoachDashboard();
-        }
-
-        function populateMemberDropdown() {
-            const select = document.getElementById('memberSelect');
-            const prevVal = selectedMemberId;
-            select.innerHTML = '';
-
-            if (members.length === 0) {
-                select.innerHTML = '<option value="">-- Belum ada anggota --</option>';
-                return;
-            }
-
-            members.forEach(m => {
-                const opt = document.createElement('option');
-                opt.value = m.id;
-                opt.textContent = `${m.code} - ${m.name}`;
-                select.appendChild(opt);
-            });
-
-            if (prevVal && members.some(m => m.id === prevVal)) {
-                select.value = prevVal;
-            } else {
-                selectedMemberId = members[0].id;
-                select.value = selectedMemberId;
-            }
-        }
-
-        // Mode Switching
-        window.switchMode = function(mode) {
-            const viewMember = document.getElementById('viewMember');
-            const viewCoach = document.getElementById('viewCoach');
-
-            const dMem = document.getElementById('btnModeMemberDesktop');
-            const dCoach = document.getElementById('btnModeCoachDesktop');
-            const mMem = document.getElementById('btnModeMemberMobile');
-            const mCoach = document.getElementById('btnModeCoachMobile');
-
-            if (mode === 'member') {
-                viewMember.classList.remove('hidden');
-                viewCoach.classList.add('hidden');
-                dMem.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-emerald-700 shadow-sm';
-                dCoach.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 text-emerald-50 hover:text-white';
-                mMem.className = 'flex-1 py-2.5 text-sm font-semibold flex items-center justify-center space-x-2 bg-white text-emerald-700';
-                mCoach.className = 'flex-1 py-2.5 text-sm font-semibold flex items-center justify-center space-x-2 text-emerald-100';
-                renderMemberDashboard();
-            } else {
-                viewMember.classList.add('hidden');
-                viewCoach.classList.remove('hidden');
-                dCoach.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 bg-white text-emerald-700 shadow-sm';
-                dMem.className = 'px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center space-x-2 text-emerald-50 hover:text-white';
-                mCoach.className = 'flex-1 py-2.5 text-sm font-semibold flex items-center justify-center space-x-2 bg-white text-emerald-700';
-                mMem.className = 'flex-1 py-2.5 text-sm font-semibold flex items-center justify-center space-x-2 text-emerald-100';
-                renderCoachDashboard();
-            }
-        };
-
-        window.onSelectMember = function(id) {
-            selectedMemberId = id;
-            renderMemberDashboard();
-        };
-
-        window.setChartView = function(metric) {
-            activeChartMetric = metric;
-            document.querySelectorAll('.chart-tab-btn').forEach(btn => {
-                if (btn.dataset.chart === metric) {
-                    btn.className = 'chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition';
-                } else {
-                    btn.className = 'chart-tab-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
-                }
-            });
-            renderMemberChart();
-        };
-
-        // Helper: Format Indonesian Date
         function formatDateID(dateStr) {
             if (!dateStr) return '-';
-            const parts = dateStr.split('-');
-            if (parts.length !== 3) return dateStr;
-            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
-            return `${parseInt(parts[2])} ${months[parseInt(parts[1]) - 1]}`;
+            const [y, m, d] = dateStr.split('-');
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+            return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1] || m} ${y}`;
         }
 
-        // Render Member Dashboard
-        function renderMemberDashboard() {
-            const container = document.getElementById('memberDashboardContent');
-            const member = members.find(m => m.id === selectedMemberId);
-            if (!member) {
-                container.classList.add('hidden');
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                btn.textContent = 'Tutup';
+            } else {
+                input.type = 'password';
+                btn.textContent = 'Lihat';
+            }
+        }
+
+        // =========================
+        // AUTH LOGIC
+        // =========================
+        function switchAuthTab(tab) {
+            const isLogin = tab === 'login';
+            document.getElementById('loginForm').classList.toggle('hidden', !isLogin);
+            document.getElementById('registerForm').classList.toggle('hidden', isLogin);
+            document.getElementById('tabLoginBtn').className = isLogin
+                ? 'py-3.5 text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700 bg-emerald-50/40 transition'
+                : 'py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition';
+            document.getElementById('tabRegisterBtn').className = !isLogin
+                ? 'py-3.5 text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700 bg-emerald-50/40 transition'
+                : 'py-3.5 text-sm font-semibold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition';
+            if (!isLogin) populateCoachOptions();
+        }
+
+        function toggleCoachField() {
+            const role = document.querySelector('input[name="regRole"]:checked').value;
+            const wrapper = document.getElementById('coachSelectWrapper');
+            const select = document.getElementById('regCoach');
+            if (role === 'member') {
+                wrapper.classList.remove('hidden');
+                select.required = true;
+            } else {
+                wrapper.classList.add('hidden');
+                select.required = false;
+            }
+        }
+
+        function populateCoachOptions() {
+            const select = document.getElementById('regCoach');
+            const coaches = accounts.filter(a => a.role === 'coach');
+            select.innerHTML = coaches.map(c => `<option value="${c.id}">${c.name} (${c.city || 'Coach'})</option>`).join('');
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim().toLowerCase();
+            const password = document.getElementById('loginPassword').value;
+            const found = accounts.find(a => a.username.toLowerCase() === username && a.password === password);
+            if (!found) {
+                showToast('Username atau password salah.', 'error');
+                return;
+            }
+            enterApp(found);
+        }
+
+        function handleRegister(e) {
+            e.preventDefault();
+            const role = document.querySelector('input[name="regRole"]:checked').value;
+            const name = document.getElementById('regName').value.trim();
+            const username = document.getElementById('regUsername').value.trim().toLowerCase().replace(/\s+/g, '');
+            const whatsapp = document.getElementById('regWhatsapp').value.trim();
+            const city = document.getElementById('regCity').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const coachId = role === 'member' ? document.getElementById('regCoach').value : null;
+
+            if (accounts.some(a => a.username.toLowerCase() === username)) {
+                showToast('Username sudah digunakan, pilih yang lain.', 'error');
                 return;
             }
 
-            container.classList.remove('hidden');
-            document.getElementById('formMemberBadge').textContent = member.name;
+            const newAccId = 'acc-' + Date.now();
+            let newMemberId = null;
 
-            const memberLogs = logs.filter(l => l.memberId === member.id).sort((a, b) => a.date.localeCompare(b.date));
-
-            // 1. Metric Delta Cards
-            const cardsEl = document.getElementById('memberMetricCards');
-            if (memberLogs.length === 0) {
-                cardsEl.innerHTML = `<div class="col-span-2 lg:col-span-4 bg-white rounded-2xl p-5 border border-slate-100 text-center text-sm text-slate-500">Belum ada data timbangan untuk <b>${member.name}</b>. Silakan isi form check-in pertama di bawah.</div>`;
-            } else {
-                const first = memberLogs[0];
-                const last = memberLogs[memberLogs.length - 1];
-
-                const calcDiff = (a, b) => (a != null && b != null) ? Number((b - a).toFixed(1)) : 0;
-
-                const metrics = [
-                    { label: 'Berat Badan', value: `${last.weight.toFixed(1)} kg`, diff: calcDiff(first.weight, last.weight), unit: 'kg', lowerIsBetter: true, icon: 'fa-weight-scale', bg: 'bg-emerald-50 text-emerald-600' },
-                    { label: 'Body Fat', value: `${last.bodyFat.toFixed(1)}%`, diff: calcDiff(first.bodyFat, last.bodyFat), unit: '%', lowerIsBetter: true, icon: 'fa-droplet', bg: 'bg-amber-50 text-amber-600' },
-                    { label: 'Massa Otot', value: `${last.muscleMass.toFixed(1)} kg`, diff: calcDiff(first.muscleMass, last.muscleMass), unit: 'kg', lowerIsBetter: false, icon: 'fa-dumbbell', bg: 'bg-teal-50 text-teal-600' },
-                    { label: 'Visceral Fat', value: `${last.visceralFat}`, diff: calcDiff(first.visceralFat, last.visceralFat), unit: '', lowerIsBetter: true, icon: 'fa-heart-pulse', bg: 'bg-sky-50 text-sky-600' },
-                    { label: 'Kadar Air', value: last.water != null ? `${Number(last.water).toFixed(1)}%` : '-', diff: calcDiff(first.water, last.water), unit: '%', lowerIsBetter: false, icon: 'fa-glass-water', bg: 'bg-cyan-50 text-cyan-600' },
-                    { label: 'Rating Fisik', value: last.physiqueRating != null ? `${last.physiqueRating} / 9` : '-', diff: calcDiff(first.physiqueRating, last.physiqueRating), unit: '', lowerIsBetter: false, icon: 'fa-person-running', bg: 'bg-indigo-50 text-indigo-600' },
-                    { label: 'Usia Metabolik', value: last.metabolicAge != null ? `${last.metabolicAge} thn` : '-', diff: calcDiff(first.metabolicAge, last.metabolicAge), unit: ' thn', lowerIsBetter: true, icon: 'fa-bolt', bg: 'bg-rose-50 text-rose-600' },
-                    { label: 'Massa Tulang', value: last.boneMass != null ? `${Number(last.boneMass).toFixed(1)} kg` : '-', diff: calcDiff(first.boneMass, last.boneMass), unit: 'kg', lowerIsBetter: false, icon: 'fa-bone', bg: 'bg-slate-100 text-slate-600' }
-                ];
-
-                cardsEl.innerHTML = metrics.map(m => {
-                    const diffRounded = Number(m.diff.toFixed(1));
-                    const isPositiveProgress = m.lowerIsBetter ? diffRounded < 0 : diffRounded > 0;
-                    const isNeutral = diffRounded === 0;
-                    const badgeClass = isNeutral
-                        ? 'bg-slate-100 text-slate-600'
-                        : isPositiveProgress
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : 'bg-rose-100 text-rose-700';
-                    const sign = diffRounded > 0 ? '+' : '';
-                    const arrow = isNeutral ? '' : diffRounded > 0 ? '↑' : '↓';
-
-                    return `
-                        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between">
-                            <div class="flex items-center justify-between mb-2">
-                                <span class="text-xs font-semibold text-slate-500">${m.label}</span>
-                                <span class="w-8 h-8 rounded-lg ${m.bg} flex items-center justify-center text-sm">
-                                    <i class="fa-solid ${m.icon}"></i>
-                                </span>
-                            </div>
-                            <div class="text-2xl font-extrabold text-slate-800">${m.value}</div>
-                            <div class="mt-2 flex items-center gap-1.5">
-                                <span class="text-xs font-bold px-2 py-0.5 rounded-full ${badgeClass}">${arrow} ${sign}${diffRounded}${m.unit}</span>
-                                <span class="text-[11px] text-slate-400">dari awal</span>
-                            </div>
-                        </div>
-                    `;
-                }).join('');
+            if (role === 'member') {
+                newMemberId = 'mem-' + Date.now();
+                const code = 'JLB-' + String(members.length + 1).padStart(3, '0');
+                members.push({ id: newMemberId, code, name, whatsapp, city, coachId });
             }
 
-            // 2. Chart
-            renderMemberChart();
+            const newAccount = { id: newAccId, username, password, role, name, whatsapp, city, coachId, memberId: newMemberId };
+            accounts.push(newAccount);
+            showToast('Pendaftaran berhasil! Selamat datang di JLB Tracker.');
+            enterApp(newAccount);
+        }
 
-            // 3. History Table (newest first)
-            const tbody = document.getElementById('memberHistoryBody');
-            document.getElementById('memberLogCount').textContent = `${memberLogs.length} catatan`;
-            if (memberLogs.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400 text-sm">Belum ada riwayat timbangan.</td></tr>`;
+        function enterApp(user) {
+            currentUser = user;
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+
+            document.getElementById('headerUserName').textContent = user.name;
+            document.getElementById('headerUserRole').textContent = user.role === 'coach' ? 'Coach' : 'Customer';
+
+            const isCoach = user.role === 'coach';
+            document.getElementById('coachSubNav').classList.toggle('hidden', !isCoach);
+            document.getElementById('upgradeCoachBtn').classList.toggle('hidden', isCoach);
+
+            if (isCoach) {
+                selectedMemberId = members[0]?.id || null;
+                coachChartMemberId = members[0]?.id || null;
+                setActiveView('coach');
             } else {
-                const reversed = [...memberLogs].reverse();
-                tbody.innerHTML = reversed.map(l => `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="px-4 py-3 font-medium text-slate-700 whitespace-nowrap">${formatDateID(l.date)}</td>
-                        <td class="px-4 py-3 text-right font-bold text-slate-800 whitespace-nowrap">${l.weight.toFixed(1)} kg</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${l.bodyFat.toFixed(1)}%</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${l.muscleMass.toFixed(1)} kg</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${l.visceralFat}</td>
-                        <td class="px-4 py-3 text-right text-cyan-700 font-medium whitespace-nowrap">${l.water != null ? Number(l.water).toFixed(1) + '%' : '-'}</td>
-                        <td class="px-4 py-3 text-center whitespace-nowrap">${l.physiqueRating != null ? `<span class="bg-indigo-50 text-indigo-700 text-xs font-bold px-2 py-0.5 rounded-full">${l.physiqueRating}</span>` : '-'}</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${l.metabolicAge != null ? l.metabolicAge + ' thn' : '-'}</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${l.boneMass != null ? Number(l.boneMass).toFixed(1) + ' kg' : '-'}</td>
-                        <td class="px-4 py-3 text-slate-500 text-xs max-w-[180px] truncate" title="${l.notes || ''}">${l.notes || '-'}</td>
-                    </tr>
-                `).join('');
+                selectedMemberId = user.memberId || members[0]?.id || null;
+                setActiveView('customer');
             }
         }
 
-        function renderMemberChart() {
-            const canvas = document.getElementById('memberChart');
+        function handleLogout() {
+            currentUser = null;
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('authScreen').classList.remove('hidden');
+            document.getElementById('loginForm').reset();
+            showToast('Anda telah keluar dari akun.');
+        }
+
+        function setActiveView(view) {
+            const isCoachView = view === 'coach';
+            document.getElementById('coachView').classList.toggle('hidden', !isCoachView);
+            document.getElementById('customerView').classList.toggle('hidden', isCoachView);
+
+            document.getElementById('navCoachPanel').className = isCoachView
+                ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition'
+                : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+            document.getElementById('navCustomerPanel').className = !isCoachView
+                ? 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white shadow-sm transition'
+                : 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition';
+
+            if (isCoachView) {
+                renderCoachView();
+            } else {
+                renderCustomerView();
+            }
+        }
+
+        function openUpgradeModal() {
+            document.getElementById('upgradeModal').classList.remove('hidden');
+        }
+
+        function confirmUpgradeToCoach() {
+            if (!currentUser) return;
+            currentUser.role = 'coach';
+            document.getElementById('upgradeModal').classList.add('hidden');
+            showToast('Akun Anda berhasil di-upgrade menjadi Coach!');
+            enterApp(currentUser);
+        }
+
+        // =========================
+        // CUSTOMER VIEW
+        // =========================
+        function renderCustomerView() {
+            const select = document.getElementById('customerMemberSelect');
+            select.innerHTML = members.map(m => `<option value="${m.id}">${m.code} - ${m.name}</option>`).join('');
+
+            if (!members.some(m => m.id === selectedMemberId)) {
+                selectedMemberId = members[0]?.id || null;
+            }
+            select.value = selectedMemberId || '';
+            select.disabled = currentUser?.role !== 'coach';
+
+            const activeMember = members.find(m => m.id === selectedMemberId);
+            document.getElementById('customerWelcomeTitle').textContent = activeMember
+                ? `Progres: ${activeMember.name}`
+                : 'Progres Harian Saya';
+
+            const today = new Date().toISOString().split('T')[0];
+            if (!document.getElementById('inDate').value) {
+                document.getElementById('inDate').value = today;
+            }
+
+            renderMetricCards();
+            renderCustomerHistory();
+            renderCustomerChart();
+        }
+
+        function onSelectCustomerMember(id) {
+            selectedMemberId = id;
+            renderCustomerView();
+        }
+
+        function renderMetricCards() {
+            const grid = document.getElementById('metricCardsGrid');
+            const mLogs = logs.filter(l => l.memberId === selectedMemberId).sort((a, b) => a.date.localeCompare(b.date));
+            const latest = mLogs[mLogs.length - 1];
+            const first = mLogs[0];
+
+            const metrics = [
+                { key: 'weight', label: 'Berat Badan', unit: 'kg', lowerBetter: true },
+                { key: 'bodyFat', label: 'Body Fat', unit: '%', lowerBetter: true },
+                { key: 'muscle', label: 'Massa Otot', unit: 'kg', lowerBetter: false },
+                { key: 'visceralFat', label: 'Visceral Fat', unit: '', lowerBetter: true },
+                { key: 'water', label: 'Kadar Air', unit: '%', lowerBetter: false },
+                { key: 'physiqueRating', label: 'Rating Fisik', unit: '/9', lowerBetter: false },
+                { key: 'metabolicAge', label: 'Usia Metabolik', unit: 'thn', lowerBetter: true },
+                { key: 'boneMass', label: 'Massa Tulang', unit: 'kg', lowerBetter: false }
+            ];
+
+            grid.innerHTML = metrics.map(m => {
+                const val = latest && latest[m.key] != null ? latest[m.key] : '-';
+                let diffHtml = `<span class="text-[11px] text-slate-400">Belum ada selisih</span>`;
+                if (latest && first && mLogs.length > 1 && latest[m.key] != null && first[m.key] != null) {
+                    const diff = +(latest[m.key] - first[m.key]).toFixed(1);
+                    if (diff === 0) {
+                        diffHtml = `<span class="text-[11px] font-semibold text-slate-500">0 ${m.unit} (stabil)</span>`;
+                    } else {
+                        const isGood = m.lowerBetter ? diff < 0 : diff > 0;
+                        const color = isGood ? 'text-emerald-600' : 'text-amber-600';
+                        const sign = diff > 0 ? '+' : '';
+                        diffHtml = `<span class="text-[11px] font-semibold ${color}">${sign}${diff} ${m.unit} dari awal</span>`;
+                    }
+                }
+                return `
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                        <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">${m.label}</p>
+                        <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${val}<span class="text-xs font-medium text-slate-400 ml-1">${m.unit}</span></p>
+                        <div class="mt-1">${diffHtml}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleCheckInSubmit(e) {
+            e.preventDefault();
+            if (!selectedMemberId) {
+                showToast('Pilih anggota terlebih dahulu.', 'error');
+                return;
+            }
+            const entry = {
+                id: 'log-' + Date.now(),
+                memberId: selectedMemberId,
+                date: document.getElementById('inDate').value,
+                weight: parseFloat(document.getElementById('inWeight').value),
+                bodyFat: parseFloat(document.getElementById('inBodyFat').value),
+                muscle: parseFloat(document.getElementById('inMuscle').value),
+                visceralFat: parseFloat(document.getElementById('inVisceral').value),
+                water: parseFloat(document.getElementById('inWater').value),
+                physiqueRating: parseInt(document.getElementById('inPhysique').value, 10),
+                metabolicAge: parseInt(document.getElementById('inMetabolicAge').value, 10),
+                boneMass: parseFloat(document.getElementById('inBoneMass').value),
+                notes: document.getElementById('inNotes').value.trim()
+            };
+            logs.push(entry);
+            document.getElementById('checkInForm').reset();
+            document.getElementById('inDate').value = new Date().toISOString().split('T')[0];
+            showToast('Laporan harian berhasil disimpan!');
+            renderCustomerView();
+        }
+
+        function renderCustomerHistory() {
+            const mLogs = logs.filter(l => l.memberId === selectedMemberId).sort((a, b) => b.date.localeCompare(a.date));
+            document.getElementById('customerLogCount').textContent = `${mLogs.length} data`;
+            const body = document.getElementById('customerHistoryBody');
+            if (mLogs.length === 0) {
+                body.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Belum ada data check-in.</td></tr>`;
+                return;
+            }
+            body.innerHTML = mLogs.map(l => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-medium text-slate-800">${formatDateID(l.date)}</td>
+                    <td class="px-4 py-3 font-bold text-emerald-700">${l.weight}</td>
+                    <td class="px-4 py-3">${l.bodyFat}</td>
+                    <td class="px-4 py-3">${l.muscle}</td>
+                    <td class="px-4 py-3">${l.visceralFat}</td>
+                    <td class="px-4 py-3">${l.water ?? '-'}</td>
+                    <td class="px-4 py-3">${l.physiqueRating ?? '-'}</td>
+                    <td class="px-4 py-3">${l.metabolicAge ?? '-'}</td>
+                    <td class="px-4 py-3">${l.boneMass ?? '-'}</td>
+                    <td class="px-4 py-3 text-slate-500 max-w-[180px] truncate">${l.notes || '-'}</td>
+                    <td class="px-4 py-3 text-right">
+                        <button onclick="requestDeleteLog('${l.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function requestDeleteLog(logId) {
+            openConfirmModal('Hapus Catatan Timbangan?', 'Data check-in yang dipilih akan dihapus permanen.', () => {
+                logs = logs.filter(l => l.id !== logId);
+                showToast('Data check-in dihapus.');
+                renderCustomerView();
+            });
+        }
+
+        function renderCustomerChart() {
+            const canvas = document.getElementById('customerChart');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
-            if (memberChartInstance) memberChartInstance.destroy();
+            if (customerChartInstance) customerChartInstance.destroy();
 
-            const memberLogs = logs.filter(l => l.memberId === selectedMemberId).sort((a, b) => a.date.localeCompare(b.date));
-            const labels = memberLogs.map(l => formatDateID(l.date));
-
-            const datasets = [];
-            const isAll = activeChartMetric === 'all';
-            if (activeChartMetric === 'weight' || isAll) {
-                datasets.push({
-                    label: 'Berat Badan (kg)',
-                    data: memberLogs.map(l => l.weight),
-                    borderColor: '#059669',
-                    backgroundColor: 'rgba(5, 150, 105, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#059669',
-                    pointRadius: 4
-                });
-            }
-            if (activeChartMetric === 'bodyFat' || isAll) {
-                datasets.push({
-                    label: 'Body Fat (%)',
-                    data: memberLogs.map(l => l.bodyFat),
-                    borderColor: '#d97706',
-                    backgroundColor: 'rgba(217, 119, 6, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#d97706',
-                    pointRadius: 4
-                });
-            }
-            if (activeChartMetric === 'muscleMass' || isAll) {
-                datasets.push({
-                    label: 'Massa Otot (kg)',
-                    data: memberLogs.map(l => l.muscleMass),
-                    borderColor: '#0d9488',
-                    backgroundColor: 'rgba(13, 148, 136, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#0d9488',
-                    pointRadius: 4
-                });
-            }
-            if (activeChartMetric === 'visceral' || isAll) {
-                datasets.push({
-                    label: 'Visceral Fat',
-                    data: memberLogs.map(l => l.visceralFat),
-                    borderColor: '#0284c7',
-                    backgroundColor: 'rgba(2, 132, 199, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#0284c7',
-                    pointRadius: 4
-                });
-            }
-            if (activeChartMetric === 'water' || isAll) {
-                datasets.push({
-                    label: 'Kadar Air (%)',
-                    data: memberLogs.map(l => l.water ?? null),
-                    borderColor: '#06b6d4',
-                    backgroundColor: 'rgba(6, 182, 212, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#06b6d4',
-                    pointRadius: 4
-                });
-            }
-            if (activeChartMetric === 'physique' || isAll) {
-                datasets.push({
-                    label: 'Rating Fisik (1-9)',
-                    data: memberLogs.map(l => l.physiqueRating ?? null),
-                    borderColor: '#6366f1',
-                    backgroundColor: 'rgba(99, 102, 241, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#6366f1',
-                    pointRadius: 4
-                });
-            }
-            if (activeChartMetric === 'metabolicAge' || isAll) {
-                datasets.push({
-                    label: 'Usia Metabolik (thn)',
-                    data: memberLogs.map(l => l.metabolicAge ?? null),
-                    borderColor: '#e11d48',
-                    backgroundColor: 'rgba(225, 29, 72, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#e11d48',
-                    pointRadius: 4
-                });
-            }
-            if (activeChartMetric === 'boneMass' || isAll) {
-                datasets.push({
-                    label: 'Massa Tulang (kg)',
-                    data: memberLogs.map(l => l.boneMass ?? null),
-                    borderColor: '#64748b',
-                    backgroundColor: 'rgba(100, 116, 139, 0.12)',
-                    borderWidth: 2.5,
-                    tension: 0.35,
-                    fill: !isAll,
-                    pointBackgroundColor: '#64748b',
-                    pointRadius: 4
-                });
-            }
-
-            memberChartInstance = new Chart(ctx, {
+            const mLogs = logs.filter(l => l.memberId === selectedMemberId).sort((a, b) => a.date.localeCompare(b.date));
+            customerChartInstance = new Chart(ctx, {
                 type: 'line',
-                data: { labels, datasets },
+                data: {
+                    labels: mLogs.map(l => formatDateID(l.date)),
+                    datasets: [
+                        { label: 'BB (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Body Fat (%)', data: mLogs.map(l => l.bodyFat), borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Kadar Air (%)', data: mLogs.map(l => l.water ?? null), borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Usia Met.', data: mLogs.map(l => l.metabolicAge ?? null), borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 }
+                    ]
+                },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: { display: true, position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } }
-                    },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: { beginAtZero: false, grid: { color: '#f1f5f9' } }
-                    }
+                    plugins: { legend: { display: true, position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 11 } } } },
+                    scales: { x: { grid: { display: false } }, y: { beginAtZero: false, grid: { color: '#f1f5f9' } } }
                 }
             });
         }
 
-        // Handle Check-In Form Submission
-        window.handleCheckInSubmit = async function(e) {
-            e.preventDefault();
-            const member = members.find(m => m.id === selectedMemberId);
-            if (!member) {
-                showToast('Pilih anggota terlebih dahulu.', 'error');
-                return;
-            }
-
-            const btn = document.getElementById('btnSubmitLog');
-            btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i><span>Menyimpan...</span>`;
-
-            const newLog = {
-                memberId: member.id,
-                memberName: member.name,
-                memberCode: member.code,
-                date: document.getElementById('inputDate').value,
-                weight: parseFloat(document.getElementById('inputWeight').value),
-                bodyFat: parseFloat(document.getElementById('inputBodyFat').value),
-                muscleMass: parseFloat(document.getElementById('inputMuscle').value),
-                visceralFat: parseFloat(document.getElementById('inputVisceral').value),
-                water: parseFloat(document.getElementById('inputWater').value),
-                physiqueRating: parseInt(document.getElementById('inputPhysique').value, 10),
-                metabolicAge: parseInt(document.getElementById('inputMetabolicAge').value, 10),
-                boneMass: parseFloat(document.getElementById('inputBoneMass').value),
-                waist: document.getElementById('inputWaist').value ? parseFloat(document.getElementById('inputWaist').value) : null,
-                notes: document.getElementById('inputNotes').value.trim()
-            };
-
-            try {
-                if (isOfflineMode) {
-                    logs.push({ id: 'log-' + Date.now(), ...newLog });
-                    logs.sort((a, b) => a.date.localeCompare(b.date));
-                    refreshUI();
-                } else {
-                    const logsCol = collection(db, 'artifacts', appId, 'public', 'data', 'club_logs');
-                    await addDoc(logsCol, { ...newLog, createdAt: serverTimestamp() });
-                }
-
-                // Reset numeric fields, keep date
-                document.getElementById('inputWeight').value = '';
-                document.getElementById('inputBodyFat').value = '';
-                document.getElementById('inputMuscle').value = '';
-                document.getElementById('inputVisceral').value = '';
-                document.getElementById('inputWater').value = '';
-                document.getElementById('inputPhysique').value = '';
-                document.getElementById('inputMetabolicAge').value = '';
-                document.getElementById('inputBoneMass').value = '';
-                document.getElementById('inputWaist').value = '';
-                document.getElementById('inputNotes').value = '';
-                showToast('Laporan harian berhasil disimpan!');
-            } catch (err) {
-                console.error('Save log error:', err);
-                showToast('Gagal menyimpan laporan.', 'error');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i><span>Simpan Laporan Hari Ini</span>`;
-            }
-        };
-
-        // ==============================================
-        // COACH DASHBOARD LOGIC
-        // ==============================================
-        function renderCoachDashboard() {
-            document.getElementById('coachTotalMembers').textContent = members.length;
-            document.getElementById('coachTotalLogs').textContent = logs.length;
-
-            // Calculate avg weight change across members with >= 1 log
-            let totalChange = 0;
-            let countedMembers = 0;
-            members.forEach(m => {
-                const mLogs = logs.filter(l => l.memberId === m.id).sort((a, b) => a.date.localeCompare(b.date));
-                if (mLogs.length >= 2) {
-                    totalChange += (mLogs[mLogs.length - 1].weight - mLogs[0].weight);
-                    countedMembers++;
-                }
-            });
-            const avg = countedMembers > 0 ? (totalChange / countedMembers).toFixed(1) : '0.0';
-            const sign = parseFloat(avg) > 0 ? '+' : '';
-            document.getElementById('coachAvgWeightChange').textContent = `${sign}${avg} kg`;
-
-            window.renderCoachTable();
+        // =========================
+        // COACH VIEW
+        // =========================
+        function renderCoachView() {
+            document.getElementById('kpiTotalMembers').textContent = members.length;
+            renderCoachTable();
             renderCoachChart();
         }
 
-        window.renderCoachTable = function() {
-            const filter = (document.getElementById('coachFilterInput').value || '').toLowerCase();
-            const tbody = document.getElementById('coachMembersBody');
-
+        function renderCoachTable() {
+            const q = (document.getElementById('coachSearchInput').value || '').toLowerCase();
             const filtered = members.filter(m =>
-                (m.name || '').toLowerCase().includes(filter) ||
-                (m.code || '').toLowerCase().includes(filter)
+                m.name.toLowerCase().includes(q) ||
+                m.code.toLowerCase().includes(q) ||
+                (m.city || '').toLowerCase().includes(q)
             );
-
+            const body = document.getElementById('coachMembersBody');
             if (filtered.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="12" class="px-4 py-8 text-center text-slate-400">Tidak ada anggota yang sesuai pencarian.</td></tr>`;
+                body.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400">Tidak ada anggota ditemukan.</td></tr>`;
                 return;
             }
-
-            tbody.innerHTML = filtered.map(m => {
+            body.innerHTML = filtered.map(m => {
                 const mLogs = logs.filter(l => l.memberId === m.id).sort((a, b) => a.date.localeCompare(b.date));
-                const latest = mLogs.length > 0 ? mLogs[mLogs.length - 1] : null;
-                const firstW = mLogs.length > 0 ? mLogs[0].weight.toFixed(1) + ' kg' : '-';
-                const lastW = latest ? latest.weight.toFixed(1) + ' kg' : '-';
-                const lastFat = latest ? latest.bodyFat.toFixed(1) + '%' : '-';
-                const lastWater = latest && latest.water != null ? Number(latest.water).toFixed(1) + '%' : '-';
-                const lastPhysique = latest && latest.physiqueRating != null ? `<span class="bg-indigo-50 text-indigo-700 text-xs font-bold px-2 py-0.5 rounded-full">${latest.physiqueRating}</span>` : '-';
-                const lastMetAge = latest && latest.metabolicAge != null ? latest.metabolicAge + ' thn' : '-';
-                const lastBone = latest && latest.boneMass != null ? Number(latest.boneMass).toFixed(1) + ' kg' : '-';
-
-                let diffHtml = '-';
-                if (mLogs.length >= 2) {
-                    const diff = Number((latest.weight - mLogs[0].weight).toFixed(1));
-                    const cls = diff < 0 ? 'bg-emerald-100 text-emerald-700' : diff > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600';
-                    const sign = diff > 0 ? '+' : '';
-                    diffHtml = `<span class="text-xs font-bold px-2 py-0.5 rounded-full ${cls}">${sign}${diff} kg</span>`;
-                }
-
+                const first = mLogs[0];
+                const last = mLogs[mLogs.length - 1];
+                const diff = first && last ? +(last.weight - first.weight).toFixed(1) : null;
+                const diffBadge = diff === null
+                    ? '-'
+                    : `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${diff <= 0 ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${diff > 0 ? '+' : ''}${diff} kg</span>`;
                 return `
-                    <tr class="hover:bg-slate-50 transition">
-                        <td class="px-4 py-3 font-semibold text-emerald-700 whitespace-nowrap">${m.code}</td>
-                        <td class="px-4 py-3 font-bold text-slate-800 whitespace-nowrap">${m.name}</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${firstW}</td>
-                        <td class="px-4 py-3 text-right font-semibold text-slate-800 whitespace-nowrap">${lastW}</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap">${diffHtml}</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${lastFat}</td>
-                        <td class="px-4 py-3 text-right text-cyan-700 font-medium whitespace-nowrap">${lastWater}</td>
-                        <td class="px-4 py-3 text-center whitespace-nowrap">${lastPhysique}</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${lastMetAge}</td>
-                        <td class="px-4 py-3 text-right text-slate-600 whitespace-nowrap">${lastBone}</td>
-                        <td class="px-4 py-3 text-center"><span class="bg-slate-100 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-full">${mLogs.length}</span></td>
-                        <td class="px-4 py-3 text-center whitespace-nowrap">
-                            <button onclick="viewCoachMemberChart('${m.id}')" class="text-teal-600 hover:text-teal-800 hover:bg-teal-50 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition mr-1" title="Lihat Grafik">
-                                <i class="fa-solid fa-chart-line mr-1"></i>Grafik
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3">
+                            <button onclick="selectCoachChartMember('${m.id}')" class="text-left group">
+                                <div class="font-bold text-slate-900 group-hover:text-emerald-700">${m.name}</div>
+                                <div class="text-[11px] text-slate-400">${m.code}</div>
                             </button>
-                            <button onclick="promptDeleteMember('${m.id}', '${m.name}')" class="text-rose-500 hover:text-rose-700 hover:bg-rose-50 p-1.5 rounded-lg text-xs transition" title="Hapus Anggota">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
+                        </td>
+                        <td class="px-4 py-3 text-slate-600">${m.whatsapp || '-'}</td>
+                        <td class="px-4 py-3 text-slate-600">${m.city || '-'}</td>
+                        <td class="px-4 py-3 font-semibold">${last ? last.weight + ' kg' : '-'}</td>
+                        <td class="px-4 py-3">${diffBadge}</td>
+                        <td class="px-4 py-3">${last ? last.bodyFat + '%' : '-'}</td>
+                        <td class="px-4 py-3">${last ? last.visceralFat : '-'}</td>
+                        <td class="px-4 py-3 text-right space-x-2">
+                            <button onclick="selectCoachChartMember('${m.id}')" class="text-xs font-semibold text-teal-600 hover:underline">Grafik</button>
+                            <button onclick="openEditMemberModal('${m.id}')" class="text-xs font-semibold text-blue-600 hover:underline">Edit</button>
+                            <button onclick="requestDeleteMember('${m.id}')" class="text-xs font-semibold text-rose-600 hover:underline">Hapus</button>
                         </td>
                     </tr>
                 `;
             }).join('');
-        };
+        }
 
-        window.viewCoachMemberChart = function(memberId) {
-            coachChartMemberId = memberId;
+        function selectCoachChartMember(id) {
+            coachChartMemberId = id;
             renderCoachChart();
-            document.getElementById('coachChartPanel').scrollIntoView({ behavior: 'smooth', block: 'center' });
-        };
+        }
 
         function renderCoachChart() {
             const canvas = document.getElementById('coachChart');
@@ -1584,227 +933,133 @@
                 data: {
                     labels,
                     datasets: [
-                        {
-                            label: 'Berat Badan (kg)',
-                            data: mLogs.map(l => l.weight),
-                            borderColor: '#059669',
-                            backgroundColor: 'rgba(5, 150, 105, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.35,
-                            pointRadius: 4
-                        },
-                        {
-                            label: 'Body Fat (%)',
-                            data: mLogs.map(l => l.bodyFat),
-                            borderColor: '#d97706',
-                            backgroundColor: 'rgba(217, 119, 6, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.35,
-                            pointRadius: 4
-                        },
-                        {
-                            label: 'Visceral Fat',
-                            data: mLogs.map(l => l.visceralFat),
-                            borderColor: '#0284c7',
-                            backgroundColor: 'rgba(2, 132, 199, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.35,
-                            pointRadius: 4
-                        },
-                        {
-                            label: 'Kadar Air (%)',
-                            data: mLogs.map(l => l.water ?? null),
-                            borderColor: '#06b6d4',
-                            backgroundColor: 'rgba(6, 182, 212, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.35,
-                            pointRadius: 4
-                        },
-                        {
-                            label: 'Rating Fisik (1-9)',
-                            data: mLogs.map(l => l.physiqueRating ?? null),
-                            borderColor: '#6366f1',
-                            backgroundColor: 'rgba(99, 102, 241, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.35,
-                            pointRadius: 4
-                        },
-                        {
-                            label: 'Usia Metabolik (thn)',
-                            data: mLogs.map(l => l.metabolicAge ?? null),
-                            borderColor: '#e11d48',
-                            backgroundColor: 'rgba(225, 29, 72, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.35,
-                            pointRadius: 4
-                        },
-                        {
-                            label: 'Massa Tulang (kg)',
-                            data: mLogs.map(l => l.boneMass ?? null),
-                            borderColor: '#64748b',
-                            backgroundColor: 'rgba(100, 116, 139, 0.1)',
-                            borderWidth: 2.5,
-                            tension: 0.35,
-                            pointRadius: 4
-                        }
+                        { label: 'Berat Badan (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5, 150, 105, 0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Body Fat (%)', data: mLogs.map(l => l.bodyFat), borderColor: '#d97706', backgroundColor: 'rgba(217, 119, 6, 0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Visceral Fat', data: mLogs.map(l => l.visceralFat), borderColor: '#0284c7', backgroundColor: 'rgba(2, 132, 199, 0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Kadar Air (%)', data: mLogs.map(l => l.water ?? null), borderColor: '#06b6d4', backgroundColor: 'rgba(6, 182, 212, 0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Rating Fisik (1-9)', data: mLogs.map(l => l.physiqueRating ?? null), borderColor: '#6366f1', backgroundColor: 'rgba(99, 102, 241, 0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Usia Metabolik (thn)', data: mLogs.map(l => l.metabolicAge ?? null), borderColor: '#e11d48', backgroundColor: 'rgba(225, 29, 72, 0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
+                        { label: 'Massa Tulang (kg)', data: mLogs.map(l => l.boneMass ?? null), borderColor: '#64748b', backgroundColor: 'rgba(100, 116, 139, 0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 }
                     ]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
-                    plugins: {
-                        legend: { display: true, position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } }
-                    },
-                    scales: {
-                        x: { grid: { display: false } },
-                        y: { beginAtZero: false, grid: { color: '#f1f5f9' } }
-                    }
+                    plugins: { legend: { display: true, position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } } },
+                    scales: { x: { grid: { display: false } }, y: { beginAtZero: false, grid: { color: '#f1f5f9' } } }
                 }
             });
         }
 
-        // Modal: Add Member
-        window.openAddMemberModal = function() {
-            const nextNum = String(members.length + 1).padStart(3, '0');
-            document.getElementById('newMemberCode').value = `NC-${nextNum}`;
-            document.getElementById('newMemberName').value = '';
-            document.getElementById('newMemberTarget').value = '';
-            const modal = document.getElementById('addMemberModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        };
-
-        window.closeAddMemberModal = function() {
-            const modal = document.getElementById('addMemberModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
-
-        window.handleAddMember = async function(e) {
-            e.preventDefault();
-            const code = document.getElementById('newMemberCode').value.trim().toUpperCase();
-            const name = document.getElementById('newMemberName').value.trim();
-            const target = document.getElementById('newMemberTarget').value ? parseFloat(document.getElementById('newMemberTarget').value) : null;
-
-            const btn = document.getElementById('btnSaveMember');
-            btn.disabled = true;
-
-            try {
-                if (isOfflineMode) {
-                    members.push({ id: 'local-' + Date.now(), code, name, targetWeight: target });
-                    refreshUI();
-                } else {
-                    const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'club_members');
-                    await addDoc(membersCol, { code, name, targetWeight: target, createdAt: serverTimestamp() });
-                }
-                closeAddMemberModal();
-                showToast(`Anggota "${name}" berhasil ditambahkan!`);
-            } catch (err) {
-                console.error('Add member error:', err);
-                showToast('Gagal menambahkan anggota.', 'error');
-            } finally {
-                btn.disabled = false;
-            }
-        };
-
-        // Modal: Delete Member
-        window.promptDeleteMember = function(id, name) {
-            deleteTargetMemberId = id;
-            document.getElementById('confirmDeleteText').textContent = `Apakah Anda yakin ingin menghapus anggota "${name}" dari daftar klub?`;
-            const modal = document.getElementById('confirmDeleteModal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        };
-
-        window.closeDeleteModal = function() {
-            deleteTargetMemberId = null;
-            const modal = document.getElementById('confirmDeleteModal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        };
-
-        document.getElementById('btnConfirmDelete').addEventListener('click', async () => {
-            if (!deleteTargetMemberId) return;
-            try {
-                if (isOfflineMode) {
-                    members = members.filter(m => m.id !== deleteTargetMemberId);
-                    logs = logs.filter(l => l.memberId !== deleteTargetMemberId);
-                    if (selectedMemberId === deleteTargetMemberId) selectedMemberId = '';
-                    refreshUI();
-                } else {
-                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'club_members', deleteTargetMemberId);
-                    await deleteDoc(docRef);
-                }
-                showToast('Anggota berhasil dihapus.');
-            } catch (err) {
-                console.error('Delete member error:', err);
-                showToast('Gagal menghapus anggota.', 'error');
-            } finally {
-                closeDeleteModal();
-            }
-        });
-
-        // Export Data to CSV
-        window.exportToCSV = function() {
-            if (logs.length === 0) {
-                showToast('Tidak ada data untuk diekspor.', 'info');
-                return;
-            }
-
-            const headers = ['ID Anggota', 'Nama Anggota', 'Tanggal', 'Berat Badan (kg)', 'Body Fat (%)', 'Massa Otot (kg)', 'Visceral Fat', 'Kadar Air (%)', 'Rating Fisik (1-9)', 'Usia Metabolik (thn)', 'Massa Tulang (kg)', 'Lingkar Perut (cm)', 'Catatan'];
-            const rows = logs.map(l => [
-                l.memberCode || '',
-                `"${(l.memberName || '').replace(/"/g, '""')}"`,
-                l.date || '',
-                l.weight ?? '',
-                l.bodyFat ?? '',
-                l.muscleMass ?? '',
-                l.visceralFat ?? '',
-                l.water ?? '',
-                l.physiqueRating ?? '',
-                l.metabolicAge ?? '',
-                l.boneMass ?? '',
-                l.waist ?? '',
-                `"${(l.notes || '').replace(/"/g, '""')}"`
-            ]);
-
-            const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-            const encodedUri = encodeURI(csvContent);
-            const link = document.createElement('a');
-            link.setAttribute('href', encodedUri);
-            link.setAttribute('download', `JLB_Tracker_Laporan_${new Date().toISOString().slice(0, 10)}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            showToast('File CSV berhasil diunduh!');
-        };
-
-        // Start App
-        function restoreSavedSession() {
-            try {
-                const saved = localStorage.getItem('jlb_saved_session');
-                if (saved) {
-                    const parsed = JSON.parse(saved);
-                    if (parsed && parsed.username && parsed.role) {
-                        currentAccount = parsed;
-                        userDisplayName = parsed.name;
-                        userRole = parsed.role;
-                        if (parsed.role === 'member' && parsed.memberCode) {
-                            const m = members.find(x => x.code === parsed.memberCode);
-                            if (m) selectedMemberId = m.id;
-                        }
-                        document.getElementById('onboardingOverlay').classList.add('hidden');
-                        applyRolePermissions();
-                    }
-                }
-            } catch (e) {
-                localStorage.removeItem('jlb_saved_session');
-            }
+        // =========================
+        // MODAL: ADD / EDIT MEMBER
+        // =========================
+        function openAddMemberModal() {
+            document.getElementById('memberModalTitle').textContent = 'Tambah Anggota Baru';
+            document.getElementById('editMemberId').value = '';
+            document.getElementById('editMemberCode').value = 'JLB-' + String(members.length + 1).padStart(3, '0');
+            document.getElementById('editMemberName').value = '';
+            document.getElementById('editMemberWA').value = '';
+            document.getElementById('editMemberCity').value = '';
+            document.getElementById('memberModal').classList.remove('hidden');
         }
 
-        restoreSavedSession();
-        initApp();
+        function openEditMemberModal(id) {
+            const m = members.find(x => x.id === id);
+            if (!m) return;
+            document.getElementById('memberModalTitle').textContent = 'Edit Data Anggota';
+            document.getElementById('editMemberId').value = m.id;
+            document.getElementById('editMemberCode').value = m.code;
+            document.getElementById('editMemberName').value = m.name;
+            document.getElementById('editMemberWA').value = m.whatsapp || '';
+            document.getElementById('editMemberCity').value = m.city || '';
+            document.getElementById('memberModal').classList.remove('hidden');
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').classList.add('hidden');
+        }
+
+        function saveMemberForm(e) {
+            e.preventDefault();
+            const id = document.getElementById('editMemberId').value;
+            const code = document.getElementById('editMemberCode').value.trim();
+            const name = document.getElementById('editMemberName').value.trim();
+            const whatsapp = document.getElementById('editMemberWA').value.trim();
+            const city = document.getElementById('editMemberCity').value.trim();
+
+            if (id) {
+                const idx = members.findIndex(m => m.id === id);
+                if (idx !== -1) members[idx] = { ...members[idx], code, name, whatsapp, city };
+                showToast('Data anggota berhasil diperbarui.');
+            } else {
+                const newId = 'mem-' + Date.now();
+                members.push({ id: newId, code, name, whatsapp, city, coachId: currentUser?.id });
+                showToast('Anggota baru berhasil ditambahkan.');
+            }
+            closeMemberModal();
+            renderCoachView();
+        }
+
+        function requestDeleteMember(id) {
+            const m = members.find(x => x.id === id);
+            if (!m) return;
+            openConfirmModal(`Hapus ${m.name}?`, 'Seluruh riwayat timbangan anggota ini juga akan dihapus.', () => {
+                members = members.filter(x => x.id !== id);
+                logs = logs.filter(l => l.memberId !== id);
+                showToast('Anggota berhasil dihapus.');
+                renderCoachView();
+            });
+        }
+
+        // =========================
+        // MODAL: CONFIRM
+        // =========================
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            pendingConfirmAction = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            pendingConfirmAction = null;
+        }
+
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+            if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+            closeConfirmModal();
+        });
+
+        // =========================
+        // EXPORT CSV
+        // =========================
+        function exportToCSV() {
+            if (logs.length === 0) {
+                showToast('Belum ada data untuk diekspor.', 'warning');
+                return;
+            }
+            const headers = ['Kode', 'Nama', 'Tanggal', 'BB(kg)', 'BodyFat(%)', 'Otot(kg)', 'VisceralFat', 'KadarAir(%)', 'RatingFisik', 'UsiaMetabolik', 'MassaTulang(kg)', 'Catatan'];
+            const rows = logs.map(l => {
+                const m = members.find(x => x.id === l.memberId) || {};
+                return [m.code || '', `"${m.name || ''}"`, l.date, l.weight, l.bodyFat, l.muscle, l.visceralFat, l.water ?? '', l.physiqueRating ?? '', l.metabolicAge ?? '', l.boneMass ?? '', `"${(l.notes || '').replace(/"/g, '""')}"`].join(',');
+            });
+            const csv = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `JLB_Tracker_Export_${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File CSV berhasil diunduh.');
+        }
+
+        // Init
+        populateCoachOptions();
+        toggleCoachField();
     </script>
 </body>
 </html>

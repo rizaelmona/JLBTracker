@@ -52,9 +52,10 @@
             <!-- Form Login -->
             <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username atau Email</label>
-                    <input type="text" id="loginIdentifier" required placeholder="Masukkan username atau email"
-                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Profil Selfie <span class="text-rose-500">*</span></label>
+                    <input type="file" id="regPhoto" accept="image/*" capture="user" required
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:text-emerald-700 file:font-bold hover:file:bg-emerald-200">
+                    <p class="text-[10px] text-slate-400 mt-1">Wajib diisi. Otomatis membuka kamera selfie &amp; dikompres agar hemat memori.</p>
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
@@ -227,13 +228,13 @@
             <!-- Sub-navigation khusus Coach (dipindah ke dalam header sticky agar tidak tertutup saat scroll) -->
             <div id="coachSubNav" class="hidden bg-white border-t border-b border-slate-200 shadow-sm">
                 <div class="max-w-7xl mx-auto px-4 sm:px-6 flex gap-2 py-2 overflow-x-auto no-scrollbar">
-                    <button type="button" id="navCoachBtn" onclick="setActiveView('coach')"
-                        class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap transition">
-                        Panel Coach
-                    </button>
                     <button type="button" id="navCustomerBtn" onclick="setActiveView('customer')"
-                        class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white whitespace-nowrap transition">
                         Mode Customer
+                    </button>
+                    <button type="button" id="navCoachBtn" onclick="setActiveView('coach')"
+                        class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 whitespace-nowrap transition">
+                        Panel Coach
                     </button>
                 </div>
             </div>
@@ -1054,7 +1055,8 @@
             if (user.role === 'coach') {
                 document.getElementById('coachSubNav').classList.remove('hidden');
                 document.getElementById('upgradeBtn').classList.add('hidden');
-                setActiveView('coach');
+                selectedCustomerMemberId = user.memberId || (members[0] ? members[0].id : null);
+                setActiveView('customer');
             } else {
                 document.getElementById('coachSubNav').classList.add('hidden');
                 document.getElementById('upgradeBtn').classList.remove('hidden');

@@ -301,69 +301,6 @@
                     </div>
                 </div>
             </section>
-
-            <!-- ============================ -->
-            <!-- PANEL COACH VIEW             -->
-            <!-- ============================ -->
-            <section id="coachView" class="hidden space-y-6">
-                <!-- KPI Total Anggota Aktif saja -->
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
-                    <div class="flex items-center gap-4">
-                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xl">
-                            <span id="kpiTotalMembers">0</span>
-                        </div>
-                        <div>
-                            <p class="text-xs font-bold uppercase tracking-wider text-slate-400">Statistik Klub</p>
-                            <h2 class="text-lg font-bold text-slate-900">Total Anggota Aktif</h2>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                        <button type="button" onclick="openAddMemberModal()"
-                            class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
-                            + Tambah Anggota
-                        </button>
-                        <button type="button" onclick="exportToCSV()"
-                            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition">
-                            Ekspor CSV
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Tabel Manajemen Anggota -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <h3 class="text-base font-bold text-slate-900">Daftar Anggota Klub</h3>
-                        <input type="text" id="coachSearchInput" oninput="renderCoachTable()" placeholder="Cari nama atau ID anggota..."
-                            class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs sm:text-sm outline-none focus:border-emerald-500">
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
-                            <thead class="bg-slate-50 text-slate-500 uppercase text-[11px]">
-                                <tr>
-                                    <th class="px-4 py-3 font-bold">ID</th>
-                                    <th class="px-4 py-3 font-bold">Nama</th>
-                                    <th class="px-4 py-3 font-bold">WhatsApp</th>
-                                    <th class="px-4 py-3 font-bold">Kota</th>
-                                    <th class="px-4 py-3 font-bold">BB Terakhir</th>
-                                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="coachMembersBody" class="divide-y divide-slate-100"></tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Grafik Coach -->
-                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-                        <h3 class="text-base font-bold text-slate-900">Grafik Progres Anggota: <span id="coachChartMemberName" class="text-emerald-600">-</span></h3>
-                        <span class="text-xs text-slate-400">Klik tombol "Grafik" pada tabel di atas untuk mengganti</span>
-                    </div>
-                    <div class="relative w-full h-72 sm:h-80">
-                        <canvas id="coachChart"></canvas>
-                    </div>
-                </div>
-            </section>
         </main>
     </div>
 
@@ -1098,7 +1035,6 @@
         function renderCoachView() {
             document.getElementById('kpiTotalMembers').textContent = members.length;
             renderCoachTable();
-            renderCoachChart();
         }
 
         function renderCoachTable() {
@@ -1122,57 +1058,12 @@
                         <td class="px-4 py-3 text-slate-600">${m.city || '-'}</td>
                         <td class="px-4 py-3 font-bold text-emerald-700">${latestWeight}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
-                            <button type="button" onclick="selectCoachChartMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold">Grafik</button>
                             <button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold">Edit</button>
                             <button type="button" onclick="requestDeleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold">Hapus</button>
                         </td>
                     </tr>
                 `;
             }).join('');
-        }
-
-        function selectCoachChartMember(id) {
-            coachChartMemberId = id;
-            renderCoachChart();
-        }
-
-        function renderCoachChart() {
-            const canvas = document.getElementById('coachChart');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            if (coachChartInstance) coachChartInstance.destroy();
-
-            const member = members.find(m => m.id === coachChartMemberId) || members[0];
-            if (!member) {
-                document.getElementById('coachChartMemberName').textContent = '-';
-                return;
-            }
-            document.getElementById('coachChartMemberName').textContent = `${member.code} - ${member.name}`;
-
-            const mLogs = logs.filter(l => l.memberId === member.id).sort((a, b) => a.date.localeCompare(b.date));
-            const labels = mLogs.map(l => formatDateID(l.date));
-            coachChartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels,
-                    datasets: [
-                        { label: 'Berat Badan (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Body Fat (%)', data: mLogs.map(l => l.bodyFat), borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Visceral Fat', data: mLogs.map(l => l.visceralFat), borderColor: '#0284c7', backgroundColor: 'rgba(2,132,199,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Kadar Air (%)', data: mLogs.map(l => l.water ?? null), borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Rating Fisik (1-9)', data: mLogs.map(l => l.physiqueRating ?? null), borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Usia Metabolik (thn)', data: mLogs.map(l => l.metabolicAge ?? null), borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Massa Tulang (kg)', data: mLogs.map(l => l.boneMass ?? null), borderColor: '#64748b', backgroundColor: 'rgba(100,116,139,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 }
-                    ]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: { legend: { display: true, position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } } },
-                    scales: { x: { grid: { display: false } }, y: { beginAtZero: false, grid: { color: '#f1f5f9' } } }
-                }
-            });
         }
 
         // Modal: Member
@@ -1300,7 +1191,7 @@
             handleForgotSubmit, applyPasswordReset, handleLogout, setActiveView,
             openUpgradeModal, confirmUpgradeToCoach, onSelectCustomerMember,
             handleCheckInSubmit, requestDeleteLog, renderCoachTable,
-            selectCoachChartMember, openAddMemberModal, openEditMemberModal,
+            openAddMemberModal, openEditMemberModal,
             closeMemberModal, saveMemberForm, requestDeleteMember,
             closeConfirmModal, exportToCSV
         });

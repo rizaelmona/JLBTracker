@@ -631,55 +631,19 @@
         let cloudUser = null;
         let cloudReady = false;
 
-        // Data Awal (Seed Data)
-        const SEED_ACCOUNTS = [
-            { id: 'acc-coach-1', username: 'coach', email: 'coach@jlbtracker.com', password: 'password123', role: 'coach', name: 'Coach JLB', whatsapp: '081234567890', city: 'Blitar', coachId: '', memberId: null },
-            { id: 'acc-mem-1', username: 'budi', email: 'budi@jlbtracker.com', password: 'password123', role: 'member', name: 'Budi Santoso', whatsapp: '081298765432', city: 'Blitar', coachId: 'acc-coach-1', memberId: 'mem-1' }
-        ];
+        // Data Awal (Kosong - mulai dari 0)
+        const SEED_ACCOUNTS = [];
 
-        const SEED_MEMBERS = [
-            { id: 'mem-1', code: 'JLB-001', name: 'Budi Santoso', email: 'budi@jlbtracker.com', whatsapp: '081298765432', city: 'Blitar', coachId: 'acc-coach-1' },
-            { id: 'mem-2', code: 'JLB-002', name: 'Rina Wijaya', email: 'rina@jlbtracker.com', whatsapp: '081355667788', city: 'Malang', coachId: 'acc-coach-1' }
-        ];
+        const SEED_MEMBERS = [];
 
         function generateSeedLogs() {
-            const seed = [];
-            const dates = ['2026-12-01', '2026-12-07', '2026-12-14'];
-            dates.forEach((date, idx) => {
-                seed.push({
-                    id: `log-m1-${idx}`,
-                    memberId: 'mem-1',
-                    date,
-                    weight: Number((82.5 - idx * 1.1).toFixed(1)),
-                    bodyFat: Number((27.0 - idx * 0.8).toFixed(1)),
-                    muscleMass: Number((54.2 + idx * 0.3).toFixed(1)),
-                    visceralFat: Number((10 - idx * 0.5).toFixed(1)),
-                    water: Number((51.5 + idx * 0.6).toFixed(1)),
-                    physiqueRating: Math.min(9, 4 + idx),
-                    metabolicAge: 38 - idx,
-                    boneMass: 3.1
-                });
-                seed.push({
-                    id: `log-m2-${idx}`,
-                    memberId: 'mem-2',
-                    date,
-                    weight: Number((66.0 - idx * 0.9).toFixed(1)),
-                    bodyFat: Number((31.2 - idx * 0.7).toFixed(1)),
-                    muscleMass: Number((42.0 + idx * 0.2).toFixed(1)),
-                    visceralFat: Number((6.5 - idx * 0.5).toFixed(1)),
-                    water: Number((49.2 + idx * 0.5).toFixed(1)),
-                    physiqueRating: Math.min(9, 5 + idx),
-                    metabolicAge: 33 - idx,
-                    boneMass: 2.5
-                });
-            });
-            return seed;
+            return [];
         }
 
         // State Aplikasi
-        let accounts = [...SEED_ACCOUNTS];
-        let members = [...SEED_MEMBERS];
-        let logs = generateSeedLogs();
+        let accounts = [];
+        let members = [];
+        let logs = [];
         let currentUser = null;
         let selectedCustomerMemberId = null;
         let showAllCustomerLogs = false;
@@ -943,6 +907,15 @@
             const wrap = document.getElementById('coachSelectWrapper');
             const select = document.getElementById('regCoachId');
             const label = wrap ? wrap.querySelector('label') : null;
+            const hasActiveCoach = accounts.some(a => a.role === 'coach' && a.status !== 'pending');
+            if (role === 'coach' && !hasActiveCoach) {
+                if (wrap) wrap.classList.add('hidden');
+                if (select) {
+                    select.required = false;
+                    select.value = '';
+                }
+                return;
+            }
             if (wrap) wrap.classList.remove('hidden');
             if (select) select.required = true;
             if (label) {
@@ -958,18 +931,13 @@
             const searchQuery = (document.getElementById('regCoachSearch')?.value || '').trim().toLowerCase();
             const currentValue = select.value;
             const coaches = accounts.filter(a => {
-                if (a.role !== 'coach') return false;
+                if (a.role !== 'coach' || a.status === 'pending') return false;
                 if (a.id === 'acc-coach-1' || (a.name || '').trim().toLowerCase() === 'coach jlb') return false;
                 if (!searchQuery) return true;
                 const nameMatch = (a.name || '').toLowerCase().includes(searchQuery);
                 const cityMatch = (a.city || '').toLowerCase().includes(searchQuery);
                 return nameMatch || cityMatch;
             });
-
-            if (coaches.length === 0) {
-                select.innerHTML = '<option value="" disabled selected>-- Coach tidak ditemukan --</option>';
-                return;
-            }
 
             select.innerHTML = '<option value="" disabled selected>-- Pilih Coach Pendamping --</option>';
             coaches.forEach(c => {

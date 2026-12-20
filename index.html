@@ -1204,6 +1204,171 @@
             renderCustomerLogsTable(mLogs);
         }
 
+        function calculateIdealWeight(heightCm, gender) {
+            const h = parseFloat(heightCm);
+            if (!h || h < 100) return null;
+            const factor = (gender === 'Perempuan') ? 0.85 : 0.9;
+            return Number(((h - 100) * factor).toFixed(1));
+        }
+
+        function renderCustomerChart(mLogs) {
+            const canvas = document.getElementById('customerChart');
+            const badge = document.getElementById('idealWeightBadge');
+            if (!canvas) return;
+
+            const height = currentUser?.height || '';
+            const gender = currentUser?.gender || 'Laki-laki';
+            const idealWeight = calculateIdealWeight(height, gender);
+            const latestWeight = mLogs.length > 0 ? mLogs[mLogs.length - 1].weight : null;
+
+            if (badge) {
+                if (!idealWeight) {
+                    badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold';
+                    badge.textContent = 'Isi tinggi badan di Edit Profil untuk melihat target ideal.';
+                } else if (latestWeight === null) {
+                    badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold';
+                    badge.textContent = `Target Ideal: ${idealWeight} kg • Belum ada data timbangan.`;
+                } else {
+                    const diff = Number((latestWeight - idealWeight).toFixed(1));
+                    if (Math.abs(diff) < 0.2) {
+                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold';
+                        badge.textContent = `Target Ideal: ${idealWeight} kg • Sudah tercapai!`;
+                    } else if (diff > 0) {
+                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold';
+                        badge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${diff} kg lagi turun ke target`;
+                    } else {
+                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold';
+                        badge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${Math.abs(diff)} kg lagi naik ke target`;
+                    }
+                }
+            }
+
+            if (customerChartInstance) {
+                customerChartInstance.destroy();
+                customerChartInstance = null;
+            }
+
+            const labels = mLogs.map(l => formatDateID(l.date));
+            const weights = mLogs.map(l => l.weight);
+
+            const datasets = [
+                {
+                    label: 'Berat Badan (kg)',
+                    data: weights,
+                    borderColor: '#059669',
+                    backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                    borderWidth: 3,
+                    pointBackgroundColor: '#059669',
+                    pointBorderColor: '#ffffff',
+                    pointBorderWidth: 2,
+                    pointRadius: 5,
+                    tension: 0.3,
+                    fill: true
+                }
+            ];
+
+            if (idealWeight && labels.length > 0) {
+                datasets.push({
+                    label: `Target Ideal (${idealWeight} kg)`,
+                    data: labels.map(() => idealWeight),
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'transparent',
+                    borderWidth: 2,
+                    borderDash: [6, 6],
+                    pointRadius: 0,
+                    fill: false
+                });
+            }
+
+            customerChartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'line',
+                data: { labels, datasets },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'top', labels: { usePointStyle: true, boxWidth: 10 } }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 150,
+                            ticks: { stepSize: 15 }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderTrendBadge(curr, prev, lowerIsBetter = true) {
+            if (prev === null || prev === undefined || curr === null || curr === undefined) return '';
+            const c = Number(curr);
+            const p = Number(prev);
+            if (isNaN(c) || isNaN(p)) return '';
+            if (c === p) {
+                return '<span class="ml-1 inline-block text-slate-400 font-bold" title="Tetap sama">=</span>';
+            }
+            const isBetter = lowerIsBetter ? c < p : c > p;
+            const arrow = c > p ? '▲' : '▼';
+            const color = isBetter ? 'text-emerald-600' : 'text-rose-600';
+            const title = isBetter ? 'Lebih baik dari sebelumnya' : 'Lebih buruk dari sebelumnya';
+            return `<span class="ml-1 inline-block text-[10px] ${color} font-bold" title="${title}">${arrow}</span>`;
+        }
+
+        function renderCustomerLogsTable(mLogs) {
+            const tbody = document.getElementById('customerLogsBody');
+            const titleEl = document.getElementById('customerLogsTitle');
+            const subtitleEl = document.getElementById('customerLogsSubtitle');
+            const toggleBtn = document.getElementById('toggleLogsBtn');
+            if (!tbody) return;
+
+            if (mLogs.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat check-in.</td></tr>';
+                if (toggleBtn) toggleBtn.classList.add('hidden');
+                if (titleEl) titleEl.textContent = 'Riwayat Check-In Terakhir';
+                if (subtitleEl) subtitleEl.textContent = 'Belum ada catatan timbangan.';
+                return;
+            }
+
+            if (toggleBtn) {
+                if (mLogs.length > 1) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = showAllCustomerLogs ? 'Tampilkan Terakhir Saja' : `Tampilkan Semua (${mLogs.length})`;
+                } else {
+                    toggleBtn.classList.add('hidden');
+                }
+            }
+
+            if (titleEl) titleEl.textContent = showAllCustomerLogs ? 'Seluruh Riwayat Check-In' : 'Riwayat Check-In Terakhir';
+            if (subtitleEl) subtitleEl.textContent = showAllCustomerLogs
+                ? `Menampilkan semua ${mLogs.length} catatan timbangan.`
+                : 'Menampilkan catatan timbang terbaru.';
+
+            const reversed = [...mLogs].reverse();
+            const visible = showAllCustomerLogs ? reversed : [reversed[0]];
+
+            tbody.innerHTML = visible.map((l) => {
+                const origIdx = mLogs.findIndex(x => x.id === l.id);
+                const prev = origIdx > 0 ? mLogs[origIdx - 1] : null;
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
+                        <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${l.weight}${renderTrendBadge(l.weight, prev?.weight, true)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.bodyFat}${renderTrendBadge(l.bodyFat, prev?.bodyFat, true)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.muscleMass}${renderTrendBadge(l.muscleMass, prev?.muscleMass, false)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.visceralFat}${renderTrendBadge(l.visceralFat, prev?.visceralFat, true)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.water ?? '-'}${renderTrendBadge(l.water, prev?.water, false)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.physiqueRating ?? '-'}${renderTrendBadge(l.physiqueRating, prev?.physiqueRating, false)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.metabolicAge ?? '-'}${renderTrendBadge(l.metabolicAge, prev?.metabolicAge, true)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.boneMass ?? '-'}${renderTrendBadge(l.boneMass, prev?.boneMass, false)}</td>
+                        <td class="px-4 py-3 text-right">
+                            <button type="button" onclick="requestDeleteLog('${l.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold">Hapus</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
         function renderCustomerMetrics(mLogs) {
             const grid = document.getElementById('customerMetricsGrid');
             if (!grid) return;

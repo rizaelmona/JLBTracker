@@ -52,10 +52,9 @@
             <!-- Form Login -->
             <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Profil Selfie (Opsional)</label>
-                    <input type="file" id="regPhoto" accept="image/*" capture="user"
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:text-emerald-700 file:font-bold hover:file:bg-emerald-200">
-                    <p class="text-[10px] text-slate-400 mt-1">Otomatis membuka kamera selfie &amp; dikompres agar hemat memori.</p>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username atau Email</label>
+                    <input type="text" id="loginIdentifier" required placeholder="Masukkan username atau email"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
@@ -148,12 +147,15 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Profil (Opsional)</label>
-                    <input type="file" id="regPhoto" accept="image/*"
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Profil Selfie (Opsional)</label>
+                    <input type="file" id="regPhoto" accept="image/*" capture="user"
                         class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:text-emerald-700 file:font-bold hover:file:bg-emerald-200">
+                    <p class="text-[10px] text-slate-400 mt-1">Otomatis membuka kamera selfie &amp; dikompres agar hemat memori.</p>
                 </div>
                 <div id="coachSelectWrapper">
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Pilih Coach Pendamping</label>
+                    <input type="text" id="regCoachSearch" oninput="populateCoachOptions()" placeholder="Cari nama atau kota coach..."
+                        class="w-full px-4 py-2 mb-2 rounded-xl border border-slate-200 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none text-xs transition">
                     <select id="regCoachId"
                         class="w-full px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none text-sm">
                     </select>
@@ -314,7 +316,12 @@
 
                 <!-- Grafik Customer -->
                 <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-                    <h3 class="text-base font-bold text-slate-900 mb-4">Grafik Perkembangan Berat Badan (kg)</h3>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <h3 class="text-base font-bold text-slate-900">Grafik Perkembangan Berat Badan (kg)</h3>
+                        <div id="idealWeightBadge" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                            Isi tinggi badan di Edit Profil untuk melihat target ideal.
+                        </div>
+                    </div>
                     <div class="relative w-full h-72 sm:h-80">
                         <canvas id="customerChart"></canvas>
                     </div>
@@ -886,12 +893,27 @@
         function populateCoachOptions() {
             const select = document.getElementById('regCoachId');
             if (!select) return;
-            const coaches = accounts.filter(a => a.role === 'coach');
+            const searchQuery = (document.getElementById('regCoachSearch')?.value || '').trim().toLowerCase();
+            const currentValue = select.value;
+            const coaches = accounts.filter(a => {
+                if (a.role !== 'coach') return false;
+                if (!searchQuery) return true;
+                const nameMatch = (a.name || '').toLowerCase().includes(searchQuery);
+                const cityMatch = (a.city || '').toLowerCase().includes(searchQuery);
+                return nameMatch || cityMatch;
+            });
+
+            if (coaches.length === 0) {
+                select.innerHTML = '<option value="" disabled selected>-- Coach tidak ditemukan --</option>';
+                return;
+            }
+
             select.innerHTML = '<option value="" disabled selected>-- Pilih Coach Pendamping --</option>';
             coaches.forEach(c => {
                 const opt = document.createElement('option');
                 opt.value = c.id;
                 opt.textContent = `${c.name}${c.city ? ' (' + c.city + ')' : ''}`;
+                if (c.id === currentValue) opt.selected = true;
                 select.appendChild(opt);
             });
         }
@@ -1134,65 +1156,72 @@
             renderCustomerLogsTable(mLogs);
         }
 
-        function onSelectCustomerMember(val) {
-            selectedCustomerMemberId = val;
-            renderCustomerView();
-        }
-
-        function renderCustomerMetrics(mLogs) {
-            const grid = document.getElementById('customerMetricsGrid');
-            if (!grid) return;
-            const latest = mLogs[mLogs.length - 1] || null;
-            const prev = mLogs.length > 1 ? mLogs[0] : latest;
-
-            const cards = [
-                { label: 'Berat Badan', key: 'weight', unit: 'kg', goodDown: true, color: 'emerald' },
-                { label: 'Body Fat', key: 'bodyFat', unit: '%', goodDown: true, color: 'amber' },
-                { label: 'Massa Otot', key: 'muscleMass', unit: 'kg', goodDown: false, color: 'blue' },
-                { label: 'Visceral Fat', key: 'visceralFat', unit: '', goodDown: true, color: 'sky' },
-                { label: 'Kadar Air', key: 'water', unit: '%', goodDown: false, color: 'cyan' },
-                { label: 'Rating Fisik', key: 'physiqueRating', unit: '/9', goodDown: false, color: 'indigo' },
-                { label: 'Usia Metabolik', key: 'metabolicAge', unit: 'thn', goodDown: true, color: 'rose' },
-                { label: 'Massa Tulang', key: 'boneMass', unit: 'kg', goodDown: false, color: 'slate' }
-            ];
-
-            grid.innerHTML = cards.map(c => {
-                const val = latest && latest[c.key] !== undefined ? latest[c.key] : '-';
-                let diffHtml = '<span class="text-[11px] text-slate-400">Belum ada selisih</span>';
-                if (latest && prev && latest !== prev && latest[c.key] !== undefined && prev[c.key] !== undefined) {
-                    const diff = Number((latest[c.key] - prev[c.key]).toFixed(1));
-                    if (diff === 0) {
-                        diffHtml = '<span class="text-[11px] text-slate-500 font-medium">Stabil (0)</span>';
-                    } else {
-                        const isGood = c.goodDown ? diff < 0 : diff > 0;
-                        const cls = isGood ? 'text-emerald-600' : 'text-rose-600';
-                        diffHtml = `<span class="text-[11px] font-bold ${cls}">${diff > 0 ? '+' : ''}${diff} ${c.unit}</span>`;
-                    }
-                }
-                return `
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${c.label}</p>
-                        <p class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">${val}<span class="text-xs font-semibold text-slate-400 ml-1">${c.unit}</span></p>
-                        <div class="mt-1">${diffHtml}</div>
-                    </div>
-                `;
-            }).join('');
+        function calculateIdealWeight(heightCm, gender) {
+            const h = parseFloat(heightCm);
+            if (!h || h <= 100) return null;
+            // Rumus Broca (disesuaikan untuk Indonesia)
+            const factor = gender === 'Perempuan' ? 0.85 : 0.9;
+            return Number(((h - 100) * factor).toFixed(1));
         }
 
         function renderCustomerChart(mLogs) {
             const canvas = document.getElementById('customerChart');
+            const badge = document.getElementById('idealWeightBadge');
             if (!canvas) return;
             const ctx = canvas.getContext('2d');
             if (customerChartInstance) customerChartInstance.destroy();
 
+            const member = members.find(m => m.id === selectedCustomerMemberId);
+            const height = member?.height || currentUser?.height || null;
+            const gender = member?.gender || currentUser?.gender || 'Laki-laki';
+            const idealWeight = calculateIdealWeight(height, gender);
+            const latestWeight = mLogs.length > 0 ? mLogs[mLogs.length - 1].weight : null;
+
+            if (badge) {
+                if (!idealWeight) {
+                    badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold';
+                    badge.textContent = 'Lengkapi tinggi badan di Edit Profil untuk target BBI.';
+                } else if (latestWeight === null) {
+                    badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold';
+                    badge.textContent = `Target Ideal: ${idealWeight} kg • Mulai check-in untuk melihat sisa target.`;
+                } else {
+                    const diff = Number((latestWeight - idealWeight).toFixed(1));
+                    if (Math.abs(diff) < 0.2) {
+                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold';
+                        badge.textContent = `Target Ideal: ${idealWeight} kg • Selamat, berat badan ideal tercapai!`;
+                    } else if (diff > 0) {
+                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold';
+                        badge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${diff} kg lagi turun ke target`;
+                    } else {
+                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold';
+                        badge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${Math.abs(diff)} kg lagi naik ke target`;
+                    }
+                }
+            }
+
             const labels = mLogs.map(l => formatDateID(l.date));
+            const datasets = [
+                { label: 'Berat Badan (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', borderWidth: 2.5, tension: 0.35, pointRadius: 4, fill: true }
+            ];
+
+            if (idealWeight && mLogs.length > 0) {
+                datasets.push({
+                    label: `Target Ideal (${idealWeight} kg)`,
+                    data: mLogs.map(() => idealWeight),
+                    borderColor: '#f59e0b',
+                    backgroundColor: 'transparent',
+                    borderWidth: 2,
+                    borderDash: [6, 6],
+                    pointRadius: 0,
+                    fill: false
+                });
+            }
+
             customerChartInstance = new Chart(ctx, {
                 type: 'line',
                 data: {
                     labels,
-                    datasets: [
-                        { label: 'Berat Badan (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', borderWidth: 2.5, tension: 0.35, pointRadius: 4, fill: true }
-                    ]
+                    datasets
                 },
                 options: {
                     responsive: true,
@@ -1541,10 +1570,14 @@
 
         // Expose functions to global window for inline HTML handlers
         Object.assign(window, {
-            switchAuthTab, toggleCoachField, togglePasswordVisibility,
+            switchAuthTab, toggleCoachField, populateCoachOptions, togglePasswordVisibility,
             handleLogin, handleRegister, openForgotModal, closeForgotModal,
             handleForgotSubmit, applyPasswordReset, handleLogout, setActiveView,
-            openUpgradeModal, confirmUpgradeToCoach, onSelectCustomerMember,
+            openUpgradeModal, confirmUpgradeToCoach,
+            onSelectCustomerMember: (memberId) => {
+                selectedCustomerMemberId = memberId;
+                renderCustomerView();
+            },
             handleCheckInSubmit, requestDeleteLog, toggleShowAllLogs, renderCoachTable,
             openMemberHistoryModal, closeMemberHistoryModal,
             openAddMemberModal, openEditMemberModal,

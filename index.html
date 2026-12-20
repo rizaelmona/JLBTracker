@@ -52,10 +52,9 @@
             <!-- Form Login -->
             <form id="loginForm" onsubmit="handleLogin(event)" class="p-6 space-y-4">
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Profil Selfie <span class="text-rose-500">*</span></label>
-                    <input type="file" id="regPhoto" accept="image/*" capture="user" required
-                        class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:text-emerald-700 file:font-bold hover:file:bg-emerald-200">
-                    <p class="text-[10px] text-slate-400 mt-1">Wajib diisi. Otomatis membuka kamera selfie &amp; dikompres agar hemat memori.</p>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Username atau Email</label>
+                    <input type="text" id="loginIdentifier" required placeholder="Masukkan username atau email"
+                        class="w-full px-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 outline-none text-sm transition">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
@@ -148,10 +147,10 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Profil Selfie (Opsional)</label>
-                    <input type="file" id="regPhoto" accept="image/*" capture="user"
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Foto Profil Selfie <span class="text-rose-500">*</span></label>
+                    <input type="file" id="regPhoto" accept="image/*" capture="user" required
                         class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs text-slate-600 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:text-emerald-700 file:font-bold hover:file:bg-emerald-200">
-                    <p class="text-[10px] text-slate-400 mt-1">Otomatis membuka kamera selfie &amp; dikompres agar hemat memori.</p>
+                    <p class="text-[10px] text-slate-400 mt-1">Wajib diisi. Otomatis membuka kamera selfie &amp; dikompres agar hemat memori.</p>
                 </div>
                 <div id="coachSelectWrapper">
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">Pilih Coach Pendamping</label>
@@ -221,7 +220,7 @@
                     </div>
                     <button type="button" onclick="openProfileModal()"
                         class="px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 border border-white/25 text-white text-[11px] font-bold transition whitespace-nowrap shrink-0">
-                        Edit Profil
+                        Lihat Profil
                     </button>
                 </div>
             </div>
@@ -365,6 +364,18 @@
             <!-- PANEL COACH VIEW             -->
             <!-- ============================ -->
             <section id="coachView" class="hidden space-y-6">
+                <!-- Pending Approval Section -->
+                <div id="pendingApprovalsSection" class="hidden bg-amber-50/70 rounded-2xl border border-amber-200 shadow-sm overflow-hidden">
+                    <div class="p-4 sm:p-5 border-b border-amber-200/80 flex items-center justify-between gap-3">
+                        <div>
+                            <h3 class="text-base font-bold text-amber-900">Menunggu Persetujuan (Pending Approval)</h3>
+                            <p class="text-xs text-amber-800/80">Setujui pendaftar baru agar mereka bisa login dan menggunakan aplikasi.</p>
+                        </div>
+                        <span id="pendingCountBadge" class="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 text-xs font-extrabold shrink-0">0</span>
+                    </div>
+                    <div id="pendingApprovalsList" class="divide-y divide-amber-200/60"></div>
+                </div>
+
                 <!-- Statistik Klub & Ekspor CSV -->
                 <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div class="flex items-center gap-4">
@@ -477,10 +488,11 @@
     <!-- Modal: Edit Profil -->
     <div id="profileModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-4">
-            <h3 class="text-lg font-bold text-slate-900">Edit Profil Saya</h3>
+            <h3 class="text-lg font-bold text-slate-900">Profil Saya</h3>
             <form onsubmit="saveProfileForm(event)" class="space-y-3">
                 <div class="flex items-center gap-4">
-                    <div class="w-14 h-14 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center overflow-hidden shrink-0">
+                    <div onclick="openProfilePhotoPreview()" title="Klik untuk memperbesar foto"
+                        class="w-14 h-14 rounded-full bg-emerald-100 border border-emerald-200 flex items-center justify-center overflow-hidden shrink-0 cursor-pointer hover:ring-4 hover:ring-emerald-200 transition">
                         <span id="profPreviewInitials" class="text-emerald-700 font-extrabold text-base">?</span>
                         <img id="profPreviewImg" src="" alt="Preview" class="hidden w-full h-full object-cover">
                     </div>
@@ -930,12 +942,13 @@
             const role = document.getElementById('regRole').value;
             const wrap = document.getElementById('coachSelectWrapper');
             const select = document.getElementById('regCoachId');
-            if (role === 'member') {
-                wrap.classList.remove('hidden');
-                select.required = true;
-            } else {
-                wrap.classList.add('hidden');
-                select.required = false;
+            const label = wrap ? wrap.querySelector('label') : null;
+            if (wrap) wrap.classList.remove('hidden');
+            if (select) select.required = true;
+            if (label) {
+                label.textContent = role === 'coach'
+                    ? 'Pilih Coach Pendamping Aktif (Untuk Approval)'
+                    : 'Pilih Coach Pendamping';
             }
         }
 
@@ -946,6 +959,7 @@
             const currentValue = select.value;
             const coaches = accounts.filter(a => {
                 if (a.role !== 'coach') return false;
+                if (a.id === 'acc-coach-1' || (a.name || '').trim().toLowerCase() === 'coach jlb') return false;
                 if (!searchQuery) return true;
                 const nameMatch = (a.name || '').toLowerCase().includes(searchQuery);
                 const cityMatch = (a.city || '').toLowerCase().includes(searchQuery);
@@ -986,6 +1000,10 @@
                 showToast('Username/email atau password salah.', 'error');
                 return;
             }
+            if (found.status === 'pending') {
+                showToast('Akun Anda masih menunggu persetujuan Coach. Silakan coba lagi nanti.', 'error');
+                return;
+            }
             saveSession(found, remember);
             enterApp(found);
         }
@@ -1003,7 +1021,7 @@
             const gender = document.getElementById('regGender').value;
             const height = parseFloat(document.getElementById('regHeight').value) || '';
             const photo = (await readImageAsDataURL(document.getElementById('regPhoto'))) || '';
-            const coachId = role === 'member' ? document.getElementById('regCoachId').value : '';
+            const coachId = document.getElementById('regCoachId').value;
             const remember = document.getElementById('rememberMeReg')?.checked ?? true;
             if (accounts.some(a => a.username.toLowerCase() === username)) {
                 showToast('Username sudah digunakan, pilih yang lain.', 'error');
@@ -1032,12 +1050,12 @@
                 saveDocToCloud('members', newMember);
             }
 
-            const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, birthDate, gender, height, photo, coachId, memberId: newMemberId };
+            const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, birthDate, gender, height, photo, coachId, memberId: newMemberId, status: 'pending' };
             accounts.push(newAccount);
             saveDocToCloud('accounts', newAccount);
-            saveSession(newAccount, remember);
-            showToast('Pendaftaran berhasil! Selamat datang di JLB Tracker.');
-            enterApp(newAccount);
+            document.getElementById('registerForm').reset();
+            switchAuthTab('login');
+            showToast('Pendaftaran terkirim! Tunggu persetujuan Coach sebelum dapat login.');
         }
 
         function enterApp(user) {
@@ -1137,17 +1155,23 @@
 
         // Upgrade ke Coach
         function openUpgradeModal() {
+            if (!currentUser) return;
+            if (currentUser.upgradePending) {
+                showToast('Permintaan upgrade ke Coach Anda sedang menunggu persetujuan Coach pendamping.', 'error');
+                return;
+            }
             document.getElementById('upgradeModal').classList.remove('hidden');
         }
 
         function confirmUpgradeToCoach() {
             if (!currentUser) return;
-            currentUser.role = 'coach';
+            currentUser.upgradePending = true;
             saveDocToCloud('accounts', currentUser);
             saveSession(currentUser, !!localStorage.getItem(SESSION_KEY));
             document.getElementById('upgradeModal').classList.add('hidden');
-            showToast('Akun Anda berhasil di-upgrade menjadi Coach!');
-            enterApp(currentUser);
+            const upgradeBtn = document.getElementById('upgradeBtn');
+            if (upgradeBtn) upgradeBtn.textContent = 'Menunggu Approval';
+            showToast('Permintaan upgrade ke Coach terkirim! Tunggu persetujuan Coach pendamping Anda.');
         }
 
         // Mode Customer Logic
@@ -1495,7 +1519,106 @@
         function renderCoachView() {
             const kpiEl = document.getElementById('kpiTotalMembers');
             if (kpiEl) kpiEl.textContent = getCoachMembers().length;
+            renderPendingApprovals();
             renderCoachTable();
+        }
+
+        function renderPendingApprovals() {
+            const section = document.getElementById('pendingApprovalsSection');
+            const listEl = document.getElementById('pendingApprovalsList');
+            const badgeEl = document.getElementById('pendingCountBadge');
+            if (!section || !listEl || !currentUser) return;
+
+            const pendingList = accounts.filter(a => {
+                if (a.status === 'pending') {
+                    if (a.role === 'member') return a.coachId === currentUser.id;
+                    if (a.role === 'coach') return a.coachId === currentUser.id || !a.coachId;
+                    return false;
+                }
+                if (a.upgradePending === true) {
+                    return a.coachId === currentUser.id;
+                }
+                return false;
+            });
+
+            if (pendingList.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            if (badgeEl) badgeEl.textContent = pendingList.length;
+
+            listEl.innerHTML = pendingList.map(acc => {
+                const isUpgrade = acc.upgradePending === true && acc.status !== 'pending';
+                const badgeText = isUpgrade ? 'Upgrade ke Coach' : (acc.role === 'coach' ? 'Coach' : 'Customer');
+                const badgeClass = isUpgrade
+                    ? 'bg-amber-100 text-amber-800'
+                    : (acc.role === 'coach' ? 'bg-indigo-100 text-indigo-700' : 'bg-emerald-100 text-emerald-700');
+                return `
+                <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white/80">
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <p class="font-bold text-slate-900 text-sm">${acc.name}</p>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeClass}">
+                                ${badgeText}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">@${acc.username} • ${acc.city || '-'} • WA: ${acc.whatsapp || '-'}</p>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="approveAccount('${acc.id}')"
+                            class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">
+                            Setujui
+                        </button>
+                        <button type="button" onclick="rejectAccount('${acc.id}')"
+                            class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition">
+                            Tolak
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        function approveAccount(accId) {
+            const acc = accounts.find(a => a.id === accId);
+            if (!acc) return;
+            if (acc.upgradePending && acc.status !== 'pending') {
+                acc.role = 'coach';
+                acc.upgradePending = false;
+                saveDocToCloud('accounts', acc);
+                showToast(`Permintaan upgrade ${acc.name} disetujui! Kini ia menjadi Coach.`);
+            } else {
+                acc.status = 'approved';
+                saveDocToCloud('accounts', acc);
+                showToast(`Akun ${acc.name} telah disetujui dan kini bisa login.`);
+            }
+            renderPendingApprovals();
+        }
+
+        function rejectAccount(accId) {
+            const acc = accounts.find(a => a.id === accId);
+            if (!acc) return;
+            if (acc.upgradePending && acc.status !== 'pending') {
+                openConfirmModal(`Tolak upgrade ${acc.name}?`, 'Akun akan tetap menjadi Customer.', () => {
+                    acc.upgradePending = false;
+                    saveDocToCloud('accounts', acc);
+                    showToast(`Permintaan upgrade ${acc.name} ditolak.`);
+                    renderCoachView();
+                });
+                return;
+            }
+            openConfirmModal(`Tolak ${acc.name}?`, 'Pendaftaran akun ini akan dihapus permanen.', () => {
+                accounts = accounts.filter(a => a.id !== accId);
+                deleteDocFromCloud('accounts', accId);
+                if (acc.memberId) {
+                    members = members.filter(m => m.id !== acc.memberId);
+                    deleteDocFromCloud('members', acc.memberId);
+                }
+                showToast(`Pendaftaran ${acc.name} ditolak.`);
+                renderCoachView();
+            });
         }
 
         function renderCoachTable() {
@@ -1634,6 +1757,13 @@
 
         function openPhotoPreview() {
             const imgEl = document.getElementById('historyModalPhoto');
+            if (!imgEl || imgEl.classList.contains('hidden') || !imgEl.src) return;
+            document.getElementById('photoPreviewImg').src = imgEl.src;
+            document.getElementById('photoPreviewModal').classList.remove('hidden');
+        }
+
+        function openProfilePhotoPreview() {
+            const imgEl = document.getElementById('profPreviewImg');
             if (!imgEl || imgEl.classList.contains('hidden') || !imgEl.src) return;
             document.getElementById('photoPreviewImg').src = imgEl.src;
             document.getElementById('photoPreviewModal').classList.remove('hidden');
@@ -1823,8 +1953,8 @@
                 renderCustomerView();
             },
             handleCheckInSubmit, requestDeleteLog, toggleShowAllLogs, renderCoachTable,
+            approveAccount, rejectAccount,
             openMemberHistoryModal, closeMemberHistoryModal, openPhotoPreview, closePhotoPreview,
-            openAddMemberModal, openEditMemberModal,
             closeMemberModal, saveMemberForm, requestDeleteMember,
             openProfileModal, closeProfileModal, saveProfileForm,
             closeConfirmModal, exportToCSV

@@ -1375,15 +1375,29 @@
             const latest = mLogs.length > 0 ? mLogs[mLogs.length - 1] : null;
             const first = mLogs.length > 0 ? mLogs[0] : null;
 
+            const gender = currentUser?.gender || 'Laki-laki';
+            const height = currentUser?.height || '';
+            const age = calculateAge(currentUser?.birthDate);
+            const idealWeight = calculateIdealWeight(height, gender);
+
+            const normalBerat = idealWeight ? `Ideal: ${idealWeight} kg` : 'Normal: isi TB di profil';
+            const normalBodyFat = gender === 'Perempuan' ? 'Normal: 21 - 33%' : 'Normal: 8 - 20%';
+            const normalOtot = gender === 'Perempuan' ? 'Normal: 36 - 46 kg' : 'Normal: 49 - 60 kg';
+            const normalVisceral = 'Normal: 1 - 12';
+            const normalAir = gender === 'Perempuan' ? 'Normal: 45 - 60%' : 'Normal: 50 - 65%';
+            const normalRating = 'Normal: 5 - 6 /9';
+            const normalMetaAge = age !== null ? `Normal: ≤ ${age} thn` : 'Normal: ≤ usia asli';
+            const normalTulang = gender === 'Perempuan' ? 'Normal: 1.9 - 2.4 kg' : 'Normal: 2.5 - 3.2 kg';
+
             const metrics = [
-                { label: 'Berat Badan', value: latest?.weight, unit: 'kg', diff: latest && first ? (latest.weight - first.weight).toFixed(1) : null },
-                { label: 'Body Fat', value: latest?.bodyFat, unit: '%', diff: latest && first ? (latest.bodyFat - first.bodyFat).toFixed(1) : null },
-                { label: 'Massa Otot', value: latest?.muscleMass, unit: 'kg', diff: latest && first ? (latest.muscleMass - first.muscleMass).toFixed(1) : null },
-                { label: 'Visceral Fat', value: latest?.visceralFat, unit: '', diff: latest && first ? (latest.visceralFat - first.visceralFat).toFixed(1) : null },
-                { label: 'Kadar Air', value: latest?.water, unit: '%', diff: latest && first ? (latest.water - first.water).toFixed(1) : null },
-                { label: 'Rating Fisik', value: latest?.physiqueRating, unit: '/9', diff: latest && first ? (latest.physiqueRating - first.physiqueRating) : null },
-                { label: 'Usia Metabolik', value: latest?.metabolicAge, unit: 'thn', diff: latest && first ? (latest.metabolicAge - first.metabolicAge) : null },
-                { label: 'Massa Tulang', value: latest?.boneMass, unit: 'kg', diff: latest && first ? (latest.boneMass - first.boneMass).toFixed(1) : null }
+                { label: 'Berat Badan', value: latest?.weight, unit: 'kg', diff: latest && first ? (latest.weight - first.weight).toFixed(1) : null, lowerIsBetter: true, normal: normalBerat },
+                { label: 'Body Fat', value: latest?.bodyFat, unit: '%', diff: latest && first ? (latest.bodyFat - first.bodyFat).toFixed(1) : null, lowerIsBetter: true, normal: normalBodyFat },
+                { label: 'Massa Otot', value: latest?.muscleMass, unit: 'kg', diff: latest && first ? (latest.muscleMass - first.muscleMass).toFixed(1) : null, lowerIsBetter: false, normal: normalOtot },
+                { label: 'Visceral Fat', value: latest?.visceralFat, unit: '', diff: latest && first ? (latest.visceralFat - first.visceralFat).toFixed(1) : null, lowerIsBetter: true, normal: normalVisceral },
+                { label: 'Kadar Air', value: latest?.water, unit: '%', diff: latest && first ? (latest.water - first.water).toFixed(1) : null, lowerIsBetter: false, normal: normalAir },
+                { label: 'Rating Fisik', value: latest?.physiqueRating, unit: '/9', diff: latest && first ? (latest.physiqueRating - first.physiqueRating) : null, lowerIsBetter: false, normal: normalRating },
+                { label: 'Usia Metabolik', value: latest?.metabolicAge, unit: 'thn', diff: latest && first ? (latest.metabolicAge - first.metabolicAge) : null, lowerIsBetter: true, normal: normalMetaAge },
+                { label: 'Massa Tulang', value: latest?.boneMass, unit: 'kg', diff: latest && first ? (latest.boneMass - first.boneMass).toFixed(1) : null, lowerIsBetter: false, normal: normalTulang }
             ];
 
             grid.innerHTML = metrics.map(m => {
@@ -1396,15 +1410,19 @@
                         diffText = 'Stabil (0)';
                         diffColor = 'text-slate-500';
                     } else {
+                        const isBetter = m.lowerIsBetter ? num < 0 : num > 0;
                         diffText = `${num > 0 ? '+' : ''}${num}${m.unit ? ' ' + m.unit : ''}`;
-                        diffColor = 'text-emerald-600';
+                        diffColor = isBetter ? 'text-emerald-600' : 'text-rose-600';
                     }
                 }
                 return `
-                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${m.label}</p>
-                        <p class="text-2xl font-extrabold text-slate-900 mt-1">${displayVal} <span class="text-xs font-semibold text-slate-400">${displayVal !== '-' ? m.unit : ''}</span></p>
-                        <p class="text-xs font-semibold mt-1 ${diffColor}">${diffText}</p>
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${m.label}</p>
+                            <p class="text-2xl font-extrabold text-slate-900 mt-1">${displayVal} <span class="text-xs font-semibold text-slate-400">${displayVal !== '-' ? m.unit : ''}</span></p>
+                            <p class="text-xs font-bold mt-1 ${diffColor}">${diffText}</p>
+                        </div>
+                        <p class="text-[10px] font-medium text-slate-500 mt-2 pt-2 border-t border-slate-100">${m.normal}</p>
                     </div>
                 `;
             }).join('');

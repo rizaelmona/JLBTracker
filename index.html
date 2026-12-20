@@ -1024,25 +1024,14 @@
             }
 
             const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, birthDate, gender, height, photo, coachId, memberId: newMemberId, status: 'pending' };
-            accounts.push(newAccount);
-            saveDocToCloud('accounts', newAccount);
-            document.getElementById('registerForm').reset();
-            switchAuthTab('login');
-            showToast('Pendaftaran terkirim! Tunggu persetujuan Coach sebelum dapat login.');
-        }
-
-        function enterApp(user) {
-            currentUser = user;
-            document.getElementById('authScreen').classList.add('hidden');
             const hasActiveCoach = accounts.some(a => {
                 if (a.role !== 'coach' || a.status === 'pending') return false;
                 const lowerName = (a.name || '').trim().toLowerCase();
                 return a.id !== 'acc-coach-1' && lowerName !== 'coach jlb' && lowerName !== 'riza customer';
             });
             const isFirstCoach = role === 'coach' && !hasActiveCoach;
-            const accountStatus = isFirstCoach ? 'approved' : 'pending';
+            newAccount.status = isFirstCoach ? 'approved' : 'pending';
 
-            const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, birthDate, gender, height, photo, coachId, memberId: newMemberId, status: accountStatus };
             accounts.push(newAccount);
             saveDocToCloud('accounts', newAccount);
             document.getElementById('registerForm').reset();
@@ -1054,6 +1043,37 @@
                 switchAuthTab('login');
                 showToast('Pendaftaran terkirim! Tunggu persetujuan Coach sebelum dapat login.');
             }
+        }
+
+        function enterApp(user) {
+            currentUser = user;
+            document.getElementById('authScreen').classList.add('hidden');
+            document.getElementById('mainApp').classList.remove('hidden');
+
+            const isCoach = user.role === 'coach';
+            const headerBadge = document.getElementById('headerUserBadge');
+            if (headerBadge) headerBadge.textContent = `${user.name} (${isCoach ? 'Coach' : 'Customer'})`;
+
+            const coachSubNav = document.getElementById('coachSubNav');
+            const upgradeBtn = document.getElementById('upgradeBtn');
+            if (isCoach) {
+                if (coachSubNav) coachSubNav.classList.remove('hidden');
+                if (upgradeBtn) upgradeBtn.classList.add('hidden');
+            } else {
+                if (coachSubNav) coachSubNav.classList.add('hidden');
+                if (upgradeBtn) {
+                    upgradeBtn.classList.remove('hidden');
+                    upgradeBtn.textContent = user.upgradePending ? 'Menunggu Approval' : 'Upgrade Coach';
+                }
+            }
+
+            renderHeaderProfile(user);
+            const dateInput = document.getElementById('inDate');
+            if (dateInput && !dateInput.value) {
+                dateInput.value = new Date().toISOString().split('T')[0];
+            }
+            // Tampilan default saat login selalu Mode Customer
+            setActiveView('customer');
         }
 
         function handleLogout() {

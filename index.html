@@ -532,6 +532,55 @@
         </div>
     </div>
 
+    <!-- Modal: Detail Profil & Riwayat Perkembangan Anggota -->
+    <div id="memberHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <div class="bg-gradient-to-r from-emerald-700 to-teal-600 p-5 text-white flex items-start justify-between gap-4">
+                <div class="flex items-center gap-4 min-w-0">
+                    <div class="w-16 h-16 rounded-full bg-white/20 border-2 border-white/40 flex items-center justify-center overflow-hidden shrink-0 shadow-sm">
+                        <span id="historyModalInitials" class="text-white font-extrabold text-xl">?</span>
+                        <img id="historyModalPhoto" src="" alt="Foto Profil Anggota" class="hidden w-full h-full object-cover">
+                    </div>
+                    <div class="min-w-0">
+                        <h3 id="historyModalMemberName" class="text-lg sm:text-xl font-extrabold truncate">-</h3>
+                        <p id="historyModalProfileMeta" class="text-xs text-emerald-50/95 mt-0.5 leading-snug">-</p>
+                        <p id="historyModalContact" class="text-xs text-emerald-100/90 mt-0.5">-</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeMemberHistoryModal()"
+                    class="px-3 py-1.5 rounded-xl bg-white/20 hover:bg-white/30 text-white text-xs font-bold transition shrink-0">
+                    Tutup
+                </button>
+            </div>
+
+            <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div id="historyModalIdealBadge" class="inline-flex items-center px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">
+                    Target Berat Badan Ideal: -
+                </div>
+                <p id="historyModalSummary" class="text-xs font-semibold text-slate-600">-</p>
+            </div>
+
+            <div class="flex-1 overflow-auto">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead class="bg-slate-100 text-slate-500 uppercase text-[11px] sticky top-0">
+                        <tr>
+                            <th class="px-4 py-3 font-bold">Tanggal</th>
+                            <th class="px-4 py-3 font-bold">BB (kg)</th>
+                            <th class="px-4 py-3 font-bold">Fat (%)</th>
+                            <th class="px-4 py-3 font-bold">Otot (kg)</th>
+                            <th class="px-4 py-3 font-bold">Visceral</th>
+                            <th class="px-4 py-3 font-bold">Air (%)</th>
+                            <th class="px-4 py-3 font-bold">Rating</th>
+                            <th class="px-4 py-3 font-bold">Usia Meta</th>
+                            <th class="px-4 py-3 font-bold">Tulang</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyModalBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal: Konfirmasi Hapus -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl p-6 space-y-4">
@@ -1420,9 +1469,65 @@
                 showToast('Anda tidak memiliki akses ke data anggota ini.', 'error');
                 return;
             }
+            // Cari akun terkait untuk mengambil foto profil, tanggal lahir, gender, dan tinggi badan terbaru
+            const acc = accounts.find(a =>
+                a.memberId === m.id ||
+                (m.email && a.email && a.email.toLowerCase() === m.email.toLowerCase()) ||
+                (m.name && a.name && a.name.toLowerCase() === m.name.toLowerCase())
+            );
+
+            const photo = m.photo || acc?.photo || '';
+            const birthDate = m.birthDate || acc?.birthDate || '';
+            const gender = m.gender || acc?.gender || '';
+            const height = m.height || acc?.height || '';
+            const age = calculateAge(birthDate);
+
             const mLogs = logs.filter(l => l.memberId === memberId).sort((a, b) => a.date.localeCompare(b.date));
 
             document.getElementById('historyModalMemberName').textContent = `${m.code} - ${m.name}`;
+            const imgEl = document.getElementById('historyModalPhoto');
+            const initEl = document.getElementById('historyModalInitials');
+            if (photo && imgEl && initEl) {
+                imgEl.src = photo;
+                imgEl.classList.remove('hidden');
+                initEl.classList.add('hidden');
+            } else if (imgEl && initEl) {
+                imgEl.classList.add('hidden');
+                initEl.classList.remove('hidden');
+                initEl.textContent = getInitials(m.name);
+            }
+
+            const ageText = age !== null ? `${age} thn` : '-';
+            const genderText = gender || '-';
+            const heightText = height ? `${height} cm` : '-';
+            document.getElementById('historyModalProfileMeta').textContent = `Usia: ${ageText} • ${genderText} • Tinggi: ${heightText}`;
+            document.getElementById('historyModalContact').textContent = `WA: ${m.whatsapp || '-'} • Kota: ${m.city || '-'}`;
+
+            const idealWeight = calculateIdealWeight(height, gender || 'Laki-laki');
+            const latestWeight = mLogs.length > 0 ? mLogs[mLogs.length - 1].weight : null;
+            const idealBadge = document.getElementById('historyModalIdealBadge');
+            if (idealBadge) {
+                if (!idealWeight) {
+                    idealBadge.className = 'inline-flex items-center px-3.5 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold';
+                    idealBadge.textContent = 'Target Ideal: Belum tersedia (tinggi badan belum diisi)';
+                } else if (latestWeight === null) {
+                    idealBadge.className = 'inline-flex items-center px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold';
+                    idealBadge.textContent = `Target Ideal: ${idealWeight} kg • Belum ada data timbangan`;
+                } else {
+                    const diff = Number((latestWeight - idealWeight).toFixed(1));
+                    if (Math.abs(diff) < 0.2) {
+                        idealBadge.className = 'inline-flex items-center px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold';
+                        idealBadge.textContent = `Target Ideal: ${idealWeight} kg • Sudah tercapai!`;
+                    } else if (diff > 0) {
+                        idealBadge.className = 'inline-flex items-center px-3.5 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold';
+                        idealBadge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${diff} kg lagi turun ke target`;
+                    } else {
+                        idealBadge.className = 'inline-flex items-center px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold';
+                        idealBadge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${Math.abs(diff)} kg lagi naik ke target`;
+                    }
+                }
+            }
+
             const summaryEl = document.getElementById('historyModalSummary');
             const tbody = document.getElementById('historyModalBody');
 

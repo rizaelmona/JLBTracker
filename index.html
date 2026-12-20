@@ -1017,7 +1017,7 @@
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
                     plugins: { legend: { position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } } },
-                    scales: { x: { grid: { display: false } }, y: { beginAtZero: false, grid: { color: '#f1f5f9' } } }
+                    scales: { x: { grid: { display: false } }, y: { min: 0, max: 150, grid: { color: '#f1f5f9' } } }
                 }
             });
         }

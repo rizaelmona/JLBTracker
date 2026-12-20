@@ -150,29 +150,29 @@
     <div id="mainApp" class="hidden min-h-screen flex flex-col">
         <!-- Sticky Top Header -->
         <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-sm shrink-0">
-                        <span class="text-white font-extrabold text-sm tracking-tight">JLB</span>
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
+                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-sm shrink-0">
+                        <span class="text-white font-extrabold text-xs sm:text-sm tracking-tight">JLB</span>
                     </div>
-                    <div class="min-w-0">
-                        <div class="flex items-center gap-2">
-                            <h1 class="font-bold text-slate-900 leading-tight truncate text-sm sm:text-base">JLB Tracker</h1>
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-bold text-slate-900 leading-tight text-sm sm:text-base">JLB Tracker</h1>
                             <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">
                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Menghubungkan...
                             </span>
                         </div>
-                        <p class="text-[11px] text-slate-500 truncate">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
+                        <p class="text-[10px] sm:text-[11px] text-slate-500 leading-snug">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                     <span id="headerUserBadge" class="hidden md:inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold"></span>
                     <button type="button" id="upgradeBtn" onclick="openUpgradeModal()"
-                        class="hidden px-3 py-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 text-xs font-bold transition">
+                        class="hidden px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 text-[11px] sm:text-xs font-bold transition whitespace-nowrap">
                         Upgrade Coach
                     </button>
                     <button type="button" onclick="handleLogout()"
-                        class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold transition">
+                        class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] sm:text-xs font-bold transition whitespace-nowrap">
                         Keluar
                     </button>
                 </div>
@@ -419,6 +419,41 @@
                     <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">Simpan</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Modal: Riwayat Perkembangan Timbangan Anggota (Panel Coach) -->
+    <div id="memberHistoryModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between gap-3 bg-slate-50">
+                <div>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-600">Riwayat Perkembangan Timbangan</p>
+                    <h3 id="historyModalMemberName" class="text-lg font-bold text-slate-900">-</h3>
+                    <p id="historyModalSummary" class="text-xs text-slate-500 mt-0.5">-</p>
+                </div>
+                <button type="button" onclick="closeMemberHistoryModal()"
+                    class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold transition shrink-0">
+                    Tutup
+                </button>
+            </div>
+            <div class="overflow-auto flex-1">
+                <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                    <thead class="bg-slate-50 text-slate-500 uppercase text-[11px] sticky top-0 border-b border-slate-200">
+                        <tr>
+                            <th class="px-4 py-3 font-bold">Tanggal</th>
+                            <th class="px-4 py-3 font-bold">BB (kg)</th>
+                            <th class="px-4 py-3 font-bold">Fat (%)</th>
+                            <th class="px-4 py-3 font-bold">Otot (kg)</th>
+                            <th class="px-4 py-3 font-bold">Visceral</th>
+                            <th class="px-4 py-3 font-bold">Air (%)</th>
+                            <th class="px-4 py-3 font-bold">Rating</th>
+                            <th class="px-4 py-3 font-bold">Usia Meta</th>
+                            <th class="px-4 py-3 font-bold">Tulang</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyModalBody" class="divide-y divide-slate-100"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -709,7 +744,7 @@
             const select = document.getElementById('regCoachId');
             if (!select) return;
             const coaches = accounts.filter(a => a.role === 'coach');
-            select.innerHTML = '';
+            select.innerHTML = '<option value="" disabled selected>-- Pilih Coach Pendamping --</option>';
             coaches.forEach(c => {
                 const opt = document.createElement('option');
                 opt.value = c.id;
@@ -1118,8 +1153,16 @@
         }
 
         // Panel Coach Logic
+        function getCoachMembers() {
+            if (!currentUser) return [];
+            return members.filter(m =>
+                m.coachId === currentUser.id ||
+                m.id === currentUser.memberId
+            );
+        }
+
         function renderCoachView() {
-            document.getElementById('kpiTotalMembers').textContent = members.length;
+            document.getElementById('kpiTotalMembers').textContent = getCoachMembers().length;
             renderCoachTable();
         }
 
@@ -1127,7 +1170,7 @@
             const tbody = document.getElementById('coachMembersBody');
             if (!tbody) return;
             const q = (document.getElementById('coachSearchInput')?.value || '').trim().toLowerCase();
-            const filtered = members.filter(m => m.name.toLowerCase().includes(q) || m.code.toLowerCase().includes(q));
+            const filtered = getCoachMembers().filter(m => m.name.toLowerCase().includes(q) || m.code.toLowerCase().includes(q));
 
             if (filtered.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada anggota ditemukan.</td></tr>';
@@ -1137,19 +1180,64 @@
                 const mLogs = logs.filter(l => l.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date));
                 const latestWeight = mLogs[0] ? `${mLogs[0].weight} kg` : '-';
                 return `
-                    <tr class="hover:bg-slate-50">
+                    <tr class="hover:bg-emerald-50/50 transition cursor-pointer" onclick="openMemberHistoryModal('${m.id}')">
                         <td class="px-4 py-3 font-bold text-slate-600">${m.code}</td>
-                        <td class="px-4 py-3 font-bold text-slate-900">${m.name}</td>
+                        <td class="px-4 py-3 font-bold text-emerald-700 underline decoration-emerald-200 underline-offset-2">${m.name}</td>
                         <td class="px-4 py-3 text-slate-600">${m.whatsapp || '-'}</td>
                         <td class="px-4 py-3 text-slate-600">${m.city || '-'}</td>
                         <td class="px-4 py-3 font-bold text-emerald-700">${latestWeight}</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-2">
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-2" onclick="event.stopPropagation()">
+                            <button type="button" onclick="openMemberHistoryModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold">Riwayat</button>
                             <button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold">Edit</button>
                             <button type="button" onclick="requestDeleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold">Hapus</button>
                         </td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        // Modal: Riwayat Perkembangan Timbangan Anggota
+        function openMemberHistoryModal(memberId) {
+            const m = getCoachMembers().find(x => x.id === memberId);
+            if (!m) {
+                showToast('Anda tidak memiliki akses ke data anggota ini.', 'error');
+                return;
+            }
+            const mLogs = logs.filter(l => l.memberId === memberId).sort((a, b) => a.date.localeCompare(b.date));
+
+            document.getElementById('historyModalMemberName').textContent = `${m.code} - ${m.name}`;
+            const summaryEl = document.getElementById('historyModalSummary');
+            const tbody = document.getElementById('historyModalBody');
+
+            if (mLogs.length === 0) {
+                summaryEl.textContent = 'Belum ada catatan timbangan untuk anggota ini.';
+                tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Belum ada riwayat timbangan.</td></tr>';
+            } else {
+                const first = mLogs[0];
+                const last = mLogs[mLogs.length - 1];
+                const diff = Number((last.weight - first.weight).toFixed(1));
+                const diffText = diff === 0 ? 'Stabil (0 kg)' : `${diff > 0 ? '+' : ''}${diff} kg`;
+                summaryEl.textContent = `${formatDateID(first.date)} s/d ${formatDateID(last.date)} • ${mLogs.length} catatan • Perubahan BB: ${diffText}`;
+
+                tbody.innerHTML = mLogs.map(l => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
+                        <td class="px-4 py-3 font-bold text-emerald-700">${l.weight}</td>
+                        <td class="px-4 py-3">${l.bodyFat}</td>
+                        <td class="px-4 py-3">${l.muscleMass}</td>
+                        <td class="px-4 py-3">${l.visceralFat}</td>
+                        <td class="px-4 py-3">${l.water ?? '-'}</td>
+                        <td class="px-4 py-3">${l.physiqueRating ?? '-'}</td>
+                        <td class="px-4 py-3">${l.metabolicAge ?? '-'}</td>
+                        <td class="px-4 py-3">${l.boneMass ?? '-'}</td>
+                    </tr>
+                `).join('');
+            }
+            document.getElementById('memberHistoryModal').classList.remove('hidden');
+        }
+
+        function closeMemberHistoryModal() {
+            document.getElementById('memberHistoryModal').classList.add('hidden');
         }
 
         // Modal: Member
@@ -1238,13 +1326,16 @@
 
         // Ekspor CSV
         function exportToCSV() {
-            if (logs.length === 0) {
+            const myMembers = getCoachMembers();
+            const myMemberIds = new Set(myMembers.map(m => m.id));
+            const myLogs = logs.filter(l => myMemberIds.has(l.memberId));
+            if (myLogs.length === 0) {
                 showToast('Belum ada data untuk diekspor.', 'error');
                 return;
             }
             const headers = ['ID Anggota', 'Nama', 'Tanggal', 'BB (kg)', 'Body Fat (%)', 'Massa Otot (kg)', 'Visceral Fat', 'Kadar Air (%)', 'Rating Fisik', 'Usia Metabolik', 'Massa Tulang (kg)'];
-            const rows = logs.map(l => {
-                const m = members.find(x => x.id === l.memberId);
+            const rows = myLogs.map(l => {
+                const m = myMembers.find(x => x.id === l.memberId);
                 return [
                     m ? m.code : '-',
                     m ? `"${m.name}"` : '-',
@@ -1277,6 +1368,7 @@
             handleForgotSubmit, applyPasswordReset, handleLogout, setActiveView,
             openUpgradeModal, confirmUpgradeToCoach, onSelectCustomerMember,
             handleCheckInSubmit, requestDeleteLog, toggleShowAllLogs, renderCoachTable,
+            openMemberHistoryModal, closeMemberHistoryModal,
             openAddMemberModal, openEditMemberModal,
             closeMemberModal, saveMemberForm, requestDeleteMember,
             closeConfirmModal, exportToCSV

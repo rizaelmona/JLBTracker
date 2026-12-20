@@ -932,9 +932,10 @@
             const currentValue = select.value;
             const coaches = accounts.filter(a => {
                 if (a.role !== 'coach' || a.status === 'pending') return false;
-                if (a.id === 'acc-coach-1' || (a.name || '').trim().toLowerCase() === 'coach jlb') return false;
+                const lowerName = (a.name || '').trim().toLowerCase();
+                if (a.id === 'acc-coach-1' || lowerName === 'coach jlb' || lowerName === 'riza customer') return false;
                 if (!searchQuery) return true;
-                const nameMatch = (a.name || '').toLowerCase().includes(searchQuery);
+                const nameMatch = lowerName.includes(searchQuery);
                 const cityMatch = (a.city || '').toLowerCase().includes(searchQuery);
                 return nameMatch || cityMatch;
             });

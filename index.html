@@ -1080,24 +1080,6 @@
             const mLogs = logs.filter(l => l.memberId === selectedCustomerMemberId).sort((a, b) => a.date.localeCompare(b.date));
             renderCustomerLogsTable(mLogs);
         }
-            const sortedDesc = [...mLogs].sort((a, b) => b.date.localeCompare(a.date));
-            tbody.innerHTML = sortedDesc.map(l => `
-                <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
-                    <td class="px-4 py-3 font-bold text-emerald-700">${l.weight}</td>
-                    <td class="px-4 py-3">${l.bodyFat}</td>
-                    <td class="px-4 py-3">${l.muscleMass}</td>
-                    <td class="px-4 py-3">${l.visceralFat}</td>
-                    <td class="px-4 py-3">${l.water ?? '-'}</td>
-                    <td class="px-4 py-3">${l.physiqueRating ?? '-'}</td>
-                    <td class="px-4 py-3">${l.metabolicAge ?? '-'}</td>
-                    <td class="px-4 py-3">${l.boneMass ?? '-'}</td>
-                    <td class="px-4 py-3 text-right">
-                        <button type="button" onclick="requestDeleteLog('${l.id}')" class="text-rose-600 hover:text-rose-800 font-bold text-xs">Hapus</button>
-                    </td>
-                </tr>
-            `).join('');
-        }
 
         function handleCheckInSubmit(e) {
             e.preventDefault();

@@ -149,30 +149,30 @@
     <!-- ===================================== -->
     <div id="mainApp" class="hidden min-h-screen flex flex-col">
         <!-- Sticky Top Header -->
-        <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-2 sm:gap-3">
-                <div class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-emerald-600 to-teal-600 flex items-center justify-center shadow-sm shrink-0">
-                        <span class="text-white font-extrabold text-xs sm:text-sm tracking-tight">JLB</span>
+        <header class="sticky top-0 z-30 bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 text-white shadow-lg shadow-emerald-900/10">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 sm:py-5 flex items-center justify-between gap-3 sm:gap-4">
+                <div class="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
+                    <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/20 backdrop-blur-sm border border-white/30 flex items-center justify-center shadow-inner shrink-0">
+                        <span class="text-white font-extrabold text-base sm:text-lg tracking-tight">JLB</span>
                     </div>
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <h1 class="font-bold text-slate-900 leading-tight text-sm sm:text-base">JLB Tracker</h1>
-                            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-700">
+                            <h1 class="font-extrabold text-white leading-tight text-lg sm:text-2xl tracking-tight">JLB Tracker</h1>
+                            <span id="syncBadge" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-amber-100 text-amber-800">
                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Menghubungkan...
                             </span>
                         </div>
-                        <p class="text-[10px] sm:text-[11px] text-slate-500 leading-snug">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
+                        <p class="text-xs sm:text-sm text-emerald-50/95 font-medium leading-snug mt-0.5">Sistem Tracking Untuk "Jadi Lebih Baik"</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-                    <span id="headerUserBadge" class="hidden md:inline-flex items-center px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold"></span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span id="headerUserBadge" class="hidden md:inline-flex items-center px-3.5 py-1.5 rounded-full bg-white/15 border border-white/20 text-white text-xs font-semibold backdrop-blur-sm"></span>
                     <button type="button" id="upgradeBtn" onclick="openUpgradeModal()"
-                        class="hidden px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 text-[11px] sm:text-xs font-bold transition whitespace-nowrap">
+                        class="hidden px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl bg-amber-400 text-amber-950 hover:bg-amber-300 text-[11px] sm:text-xs font-bold shadow-sm transition whitespace-nowrap">
                         Upgrade Coach
                     </button>
                     <button type="button" onclick="handleLogout()"
-                        class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 text-[11px] sm:text-xs font-bold transition whitespace-nowrap">
+                        class="px-3.5 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-white/95 text-rose-600 hover:bg-white text-xs sm:text-sm font-bold shadow-sm transition whitespace-nowrap">
                         Keluar
                     </button>
                 </div>

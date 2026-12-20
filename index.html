@@ -1226,8 +1226,9 @@
         function calculateIdealWeight(heightCm, gender) {
             const h = parseFloat(heightCm);
             if (!h || h < 100) return null;
-            const factor = (gender === 'Perempuan') ? 0.85 : 0.9;
-            return Number(((h - 100) * factor).toFixed(1));
+            // Menggunakan rumus IMT (Indeks Massa Tubuh) ideal: 22 * (tinggi dalam meter)^2
+            const hMeter = h / 100;
+            return Number((22 * hMeter * hMeter).toFixed(1));
         }
 
         function renderCustomerChart(mLogs) {

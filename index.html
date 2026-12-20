@@ -301,6 +301,54 @@
                     </div>
                 </div>
             </section>
+
+            <!-- ============================ -->
+            <!-- PANEL COACH VIEW             -->
+            <!-- ============================ -->
+            <section id="coachView" class="hidden space-y-6">
+                <!-- Statistik Klub & Ekspor CSV -->
+                <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xl shrink-0">
+                            <span id="kpiTotalMembers">0</span>
+                        </div>
+                        <div>
+                            <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Statistik Klub</p>
+                            <h2 class="text-lg font-bold text-slate-900">Total Anggota Aktif</h2>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="exportToCSV()"
+                            class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+                            Ekspor CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Daftar Anggota Klub -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h3 class="text-base font-bold text-slate-900">Daftar Anggota Klub</h3>
+                        <input type="text" id="coachSearchInput" oninput="renderCoachTable()" placeholder="Cari nama atau ID anggota..."
+                            class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 text-xs sm:text-sm outline-none">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead class="bg-slate-50 text-slate-500 uppercase text-[11px]">
+                                <tr>
+                                    <th class="px-4 py-3 font-bold">ID</th>
+                                    <th class="px-4 py-3 font-bold">Nama</th>
+                                    <th class="px-4 py-3 font-bold">WhatsApp</th>
+                                    <th class="px-4 py-3 font-bold">Kota</th>
+                                    <th class="px-4 py-3 font-bold">BB Terakhir</th>
+                                    <th class="px-4 py-3 font-bold text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coachMembersBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
         </main>
     </div>
 

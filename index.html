@@ -269,7 +269,7 @@
 
                 <!-- Grafik Customer -->
                 <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
-                    <h3 class="text-base font-bold text-slate-900 mb-4">Grafik Perkembangan Komposisi Tubuh</h3>
+                    <h3 class="text-base font-bold text-slate-900 mb-4">Grafik Perkembangan Berat Badan (kg)</h3>
                     <div class="relative w-full h-72 sm:h-80">
                         <canvas id="customerChart"></canvas>
                     </div>
@@ -277,8 +277,15 @@
 
                 <!-- Tabel Riwayat Pribadi -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="p-5 border-b border-slate-100">
-                        <h3 class="text-base font-bold text-slate-900">Riwayat Check-In</h3>
+                    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h3 id="customerLogsTitle" class="text-base font-bold text-slate-900">Riwayat Check-In Terakhir</h3>
+                            <p id="customerLogsSubtitle" class="text-xs text-slate-500">Menampilkan catatan timbang terbaru.</p>
+                        </div>
+                        <button type="button" id="toggleLogsBtn" onclick="toggleShowAllLogs()"
+                            class="hidden self-start sm:self-auto px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                            Tampilkan Semua Riwayat
+                        </button>
                     </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-xs sm:text-sm">
@@ -516,6 +523,7 @@
         let logs = generateSeedLogs();
         let currentUser = null;
         let selectedCustomerMemberId = null;
+        let showAllCustomerLogs = false;
         let coachChartMemberId = 'mem-1';
         let customerChartInstance = null;
         let coachChartInstance = null;
@@ -1001,10 +1009,7 @@
                 data: {
                     labels,
                     datasets: [
-                        { label: 'Berat Badan (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Body Fat (%)', data: mLogs.map(l => l.bodyFat), borderColor: '#d97706', backgroundColor: 'rgba(217,119,6,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Kadar Air (%)', data: mLogs.map(l => l.water ?? null), borderColor: '#06b6d4', backgroundColor: 'rgba(6,182,212,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 },
-                        { label: 'Usia Metabolik', data: mLogs.map(l => l.metabolicAge ?? null), borderColor: '#e11d48', backgroundColor: 'rgba(225,29,72,0.1)', borderWidth: 2.5, tension: 0.35, pointRadius: 4 }
+                        { label: 'Berat Badan (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', borderWidth: 2.5, tension: 0.35, pointRadius: 4, fill: true }
                     ]
                 },
                 options: {
@@ -1019,11 +1024,62 @@
 
         function renderCustomerLogsTable(mLogs) {
             const tbody = document.getElementById('customerLogsBody');
+            const titleEl = document.getElementById('customerLogsTitle');
+            const subtitleEl = document.getElementById('customerLogsSubtitle');
+            const toggleBtn = document.getElementById('toggleLogsBtn');
             if (!tbody) return;
             if (mLogs.length === 0) {
+                if (titleEl) titleEl.textContent = 'Riwayat Check-In';
+                if (subtitleEl) subtitleEl.textContent = 'Belum ada catatan timbangan.';
+                if (toggleBtn) toggleBtn.classList.add('hidden');
                 tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Belum ada catatan timbangan.</td></tr>';
                 return;
             }
+            const sortedDesc = [...mLogs].sort((a, b) => b.date.localeCompare(a.date));
+            const displayedLogs = showAllCustomerLogs ? sortedDesc : sortedDesc.slice(0, 1);
+
+            if (titleEl) {
+                titleEl.textContent = showAllCustomerLogs ? 'Seluruh Riwayat Check-In' : 'Riwayat Check-In Terakhir';
+            }
+            if (subtitleEl) {
+                subtitleEl.textContent = showAllCustomerLogs
+                    ? `Menampilkan seluruh ${sortedDesc.length} catatan timbangan.`
+                    : `Menampilkan 1 catatan terbaru dari total ${sortedDesc.length} riwayat.`;
+            }
+            if (toggleBtn) {
+                if (sortedDesc.length > 1) {
+                    toggleBtn.classList.remove('hidden');
+                    toggleBtn.textContent = showAllCustomerLogs
+                        ? 'Tampilkan Terakhir Saja'
+                        : `Tampilkan Semua (${sortedDesc.length})`;
+                } else {
+                    toggleBtn.classList.add('hidden');
+                }
+            }
+
+            tbody.innerHTML = displayedLogs.map(l => `
+                <tr class="hover:bg-slate-50">
+                    <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
+                    <td class="px-4 py-3 font-bold text-emerald-700">${l.weight}</td>
+                    <td class="px-4 py-3">${l.bodyFat}</td>
+                    <td class="px-4 py-3">${l.muscleMass}</td>
+                    <td class="px-4 py-3">${l.visceralFat}</td>
+                    <td class="px-4 py-3">${l.water ?? '-'}</td>
+                    <td class="px-4 py-3">${l.physiqueRating ?? '-'}</td>
+                    <td class="px-4 py-3">${l.metabolicAge ?? '-'}</td>
+                    <td class="px-4 py-3">${l.boneMass ?? '-'}</td>
+                    <td class="px-4 py-3 text-right">
+                        <button type="button" onclick="requestDeleteLog('${l.id}')" class="text-rose-600 hover:text-rose-800 font-bold text-xs">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function toggleShowAllLogs() {
+            showAllCustomerLogs = !showAllCustomerLogs;
+            const mLogs = logs.filter(l => l.memberId === selectedCustomerMemberId).sort((a, b) => a.date.localeCompare(b.date));
+            renderCustomerLogsTable(mLogs);
+        }
             const sortedDesc = [...mLogs].sort((a, b) => b.date.localeCompare(a.date));
             tbody.innerHTML = sortedDesc.map(l => `
                 <tr class="hover:bg-slate-50">
@@ -1238,7 +1294,7 @@
             handleLogin, handleRegister, openForgotModal, closeForgotModal,
             handleForgotSubmit, applyPasswordReset, handleLogout, setActiveView,
             openUpgradeModal, confirmUpgradeToCoach, onSelectCustomerMember,
-            handleCheckInSubmit, requestDeleteLog, renderCoachTable,
+            handleCheckInSubmit, requestDeleteLog, toggleShowAllLogs, renderCoachTable,
             openAddMemberModal, openEditMemberModal,
             closeMemberModal, saveMemberForm, requestDeleteMember,
             closeConfirmModal, exportToCSV

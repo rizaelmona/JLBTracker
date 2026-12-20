@@ -1245,136 +1245,6 @@
             }).join('');
         }
 
-        function calculateIdealWeight(heightCm, gender) {
-            const h = parseFloat(heightCm);
-            if (!h || h <= 100) return null;
-            // Rumus Broca (disesuaikan untuk Indonesia)
-            const factor = gender === 'Perempuan' ? 0.85 : 0.9;
-            return Number(((h - 100) * factor).toFixed(1));
-        }
-
-        function renderCustomerChart(mLogs) {
-            const canvas = document.getElementById('customerChart');
-            const badge = document.getElementById('idealWeightBadge');
-            if (!canvas) return;
-            const ctx = canvas.getContext('2d');
-            if (customerChartInstance) customerChartInstance.destroy();
-
-            const member = members.find(m => m.id === selectedCustomerMemberId);
-            const height = member?.height || currentUser?.height || null;
-            const gender = member?.gender || currentUser?.gender || 'Laki-laki';
-            const idealWeight = calculateIdealWeight(height, gender);
-            const latestWeight = mLogs.length > 0 ? mLogs[mLogs.length - 1].weight : null;
-
-            if (badge) {
-                if (!idealWeight) {
-                    badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-slate-600 text-xs font-semibold';
-                    badge.textContent = 'Lengkapi tinggi badan di Edit Profil untuk target BBI.';
-                } else if (latestWeight === null) {
-                    badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold';
-                    badge.textContent = `Target Ideal: ${idealWeight} kg • Mulai check-in untuk melihat sisa target.`;
-                } else {
-                    const diff = Number((latestWeight - idealWeight).toFixed(1));
-                    if (Math.abs(diff) < 0.2) {
-                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold';
-                        badge.textContent = `Target Ideal: ${idealWeight} kg • Selamat, berat badan ideal tercapai!`;
-                    } else if (diff > 0) {
-                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold';
-                        badge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${diff} kg lagi turun ke target`;
-                    } else {
-                        badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-800 text-xs font-bold';
-                        badge.textContent = `Target Ideal: ${idealWeight} kg • Kurang ${Math.abs(diff)} kg lagi naik ke target`;
-                    }
-                }
-            }
-
-            const labels = mLogs.map(l => formatDateID(l.date));
-            const datasets = [
-                { label: 'Berat Badan (kg)', data: mLogs.map(l => l.weight), borderColor: '#059669', backgroundColor: 'rgba(5,150,105,0.12)', borderWidth: 2.5, tension: 0.35, pointRadius: 4, fill: true }
-            ];
-
-            if (idealWeight && mLogs.length > 0) {
-                datasets.push({
-                    label: `Target Ideal (${idealWeight} kg)`,
-                    data: mLogs.map(() => idealWeight),
-                    borderColor: '#f59e0b',
-                    backgroundColor: 'transparent',
-                    borderWidth: 2,
-                    borderDash: [6, 6],
-                    pointRadius: 0,
-                    fill: false
-                });
-            }
-
-            customerChartInstance = new Chart(ctx, {
-                type: 'line',
-                data: {
-                    labels,
-                    datasets
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    interaction: { mode: 'index', intersect: false },
-                    plugins: { legend: { position: 'top', labels: { usePointStyle: true, font: { family: 'Inter', size: 12 } } } },
-                    scales: { x: { grid: { display: false } }, y: { min: 0, max: 150, grid: { color: '#f1f5f9' } } }
-                }
-            });
-        }
-
-        function renderCustomerLogsTable(mLogs) {
-            const tbody = document.getElementById('customerLogsBody');
-            const titleEl = document.getElementById('customerLogsTitle');
-            const subtitleEl = document.getElementById('customerLogsSubtitle');
-            const toggleBtn = document.getElementById('toggleLogsBtn');
-            if (!tbody) return;
-            if (mLogs.length === 0) {
-                if (titleEl) titleEl.textContent = 'Riwayat Check-In';
-                if (subtitleEl) subtitleEl.textContent = 'Belum ada catatan timbangan.';
-                if (toggleBtn) toggleBtn.classList.add('hidden');
-                tbody.innerHTML = '<tr><td colspan="10" class="px-4 py-8 text-center text-slate-400">Belum ada catatan timbangan.</td></tr>';
-                return;
-            }
-            const sortedDesc = [...mLogs].sort((a, b) => b.date.localeCompare(a.date));
-            const displayedLogs = showAllCustomerLogs ? sortedDesc : sortedDesc.slice(0, 1);
-
-            if (titleEl) {
-                titleEl.textContent = showAllCustomerLogs ? 'Seluruh Riwayat Check-In' : 'Riwayat Check-In Terakhir';
-            }
-            if (subtitleEl) {
-                subtitleEl.textContent = showAllCustomerLogs
-                    ? `Menampilkan seluruh ${sortedDesc.length} catatan timbangan.`
-                    : `Menampilkan 1 catatan terbaru dari total ${sortedDesc.length} riwayat.`;
-            }
-            if (toggleBtn) {
-                if (sortedDesc.length > 1) {
-                    toggleBtn.classList.remove('hidden');
-                    toggleBtn.textContent = showAllCustomerLogs
-                        ? 'Tampilkan Terakhir Saja'
-                        : `Tampilkan Semua (${sortedDesc.length})`;
-                } else {
-                    toggleBtn.classList.add('hidden');
-                }
-            }
-
-            tbody.innerHTML = displayedLogs.map(l => `
-                <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
-                    <td class="px-4 py-3 font-bold text-emerald-700">${l.weight}</td>
-                    <td class="px-4 py-3">${l.bodyFat}</td>
-                    <td class="px-4 py-3">${l.muscleMass}</td>
-                    <td class="px-4 py-3">${l.visceralFat}</td>
-                    <td class="px-4 py-3">${l.water ?? '-'}</td>
-                    <td class="px-4 py-3">${l.physiqueRating ?? '-'}</td>
-                    <td class="px-4 py-3">${l.metabolicAge ?? '-'}</td>
-                    <td class="px-4 py-3">${l.boneMass ?? '-'}</td>
-                    <td class="px-4 py-3 text-right">
-                        <button type="button" onclick="requestDeleteLog('${l.id}')" class="text-rose-600 hover:text-rose-800 font-bold text-xs">Hapus</button>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
         function toggleShowAllLogs() {
             showAllCustomerLogs = !showAllCustomerLogs;
             const mLogs = logs.filter(l => l.memberId === selectedCustomerMemberId).sort((a, b) => a.date.localeCompare(b.date));
@@ -1384,35 +1254,46 @@
         function handleCheckInSubmit(e) {
             e.preventDefault();
             if (!selectedCustomerMemberId) {
-                showToast('Pilih anggota terlebih dahulu.', 'error');
+                showToast('Profil anggota belum tersedia.', 'error');
                 return;
             }
-            const entry = {
+            const date = document.getElementById('inDate').value;
+            const weight = parseFloat(document.getElementById('inWeight').value);
+            const bodyFat = parseFloat(document.getElementById('inBodyFat').value);
+            const muscleMass = parseFloat(document.getElementById('inMuscle').value);
+            const visceralFat = parseFloat(document.getElementById('inVisceral').value);
+            const water = parseFloat(document.getElementById('inWater').value);
+            const physiqueRating = parseInt(document.getElementById('inPhysique').value, 10);
+            const metabolicAge = parseInt(document.getElementById('inMetabolicAge').value, 10);
+            const boneMass = parseFloat(document.getElementById('inBoneMass').value);
+
+            const newLog = {
                 id: 'log-' + Date.now(),
                 memberId: selectedCustomerMemberId,
-                date: document.getElementById('inDate').value,
-                weight: parseFloat(document.getElementById('inWeight').value),
-                bodyFat: parseFloat(document.getElementById('inBodyFat').value),
-                muscleMass: parseFloat(document.getElementById('inMuscle').value),
-                visceralFat: parseFloat(document.getElementById('inVisceral').value),
-                water: parseFloat(document.getElementById('inWater').value),
-                physiqueRating: parseInt(document.getElementById('inPhysique').value, 10),
-                metabolicAge: parseInt(document.getElementById('inMetabolicAge').value, 10),
-                boneMass: parseFloat(document.getElementById('inBoneMass').value)
+                date,
+                weight,
+                bodyFat,
+                muscleMass,
+                visceralFat,
+                water,
+                physiqueRating,
+                metabolicAge,
+                boneMass
             };
-            logs.push(entry);
-            saveDocToCloud('logs', entry);
+
+            logs.push(newLog);
+            saveDocToCloud('logs', newLog);
+            showToast('Data timbangan berhasil disimpan!');
             document.getElementById('checkInForm').reset();
             document.getElementById('inDate').value = new Date().toISOString().split('T')[0];
-            showToast('Data check-in berhasil disimpan!');
             renderCustomerView();
         }
 
         function requestDeleteLog(logId) {
-            openConfirmModal('Hapus Catatan Timbangan?', 'Data check-in yang dipilih akan dihapus permanen.', () => {
+            openConfirmModal('Hapus Catatan?', 'Data timbangan ini akan dihapus permanen.', () => {
                 logs = logs.filter(l => l.id !== logId);
                 deleteDocFromCloud('logs', logId);
-                showToast('Data check-in dihapus.');
+                showToast('Catatan timbangan dihapus.');
                 renderCustomerView();
             });
         }
@@ -1422,12 +1303,13 @@
             if (!currentUser) return [];
             return members.filter(m =>
                 m.coachId === currentUser.id ||
-                m.id === currentUser.memberId
+                (currentUser.memberId && m.id === currentUser.memberId)
             );
         }
 
         function renderCoachView() {
-            document.getElementById('kpiTotalMembers').textContent = getCoachMembers().length;
+            const kpiEl = document.getElementById('kpiTotalMembers');
+            if (kpiEl) kpiEl.textContent = getCoachMembers().length;
             renderCoachTable();
         }
 
@@ -1435,23 +1317,27 @@
             const tbody = document.getElementById('coachMembersBody');
             if (!tbody) return;
             const q = (document.getElementById('coachSearchInput')?.value || '').trim().toLowerCase();
-            const filtered = getCoachMembers().filter(m => m.name.toLowerCase().includes(q) || m.code.toLowerCase().includes(q));
+            const list = getCoachMembers().filter(m => {
+                if (!q) return true;
+                return (m.name || '').toLowerCase().includes(q) || (m.code || '').toLowerCase().includes(q);
+            });
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Tidak ada anggota ditemukan.</td></tr>';
+            if (list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada anggota yang sesuai.</td></tr>';
                 return;
             }
-            tbody.innerHTML = filtered.map(m => {
-                const mLogs = logs.filter(l => l.memberId === m.id).sort((a, b) => b.date.localeCompare(a.date));
-                const latestWeight = mLogs[0] ? `${mLogs[0].weight} kg` : '-';
+
+            tbody.innerHTML = list.map(m => {
+                const mLogs = logs.filter(l => l.memberId === m.id).sort((a, b) => a.date.localeCompare(b.date));
+                const lastWeight = mLogs.length > 0 ? `${mLogs[mLogs.length - 1].weight} kg` : '-';
                 return `
-                    <tr class="hover:bg-emerald-50/50 transition cursor-pointer" onclick="openMemberHistoryModal('${m.id}')">
-                        <td class="px-4 py-3 font-bold text-slate-600">${m.code}</td>
-                        <td class="px-4 py-3 font-bold text-emerald-700 underline decoration-emerald-200 underline-offset-2">${m.name}</td>
+                    <tr class="hover:bg-slate-50 cursor-pointer" onclick="openMemberHistoryModal('${m.id}')">
+                        <td class="px-4 py-3 font-mono text-xs text-slate-500">${m.code}</td>
+                        <td class="px-4 py-3 font-bold text-slate-900">${m.name}</td>
                         <td class="px-4 py-3 text-slate-600">${m.whatsapp || '-'}</td>
                         <td class="px-4 py-3 text-slate-600">${m.city || '-'}</td>
-                        <td class="px-4 py-3 font-bold text-emerald-700">${latestWeight}</td>
-                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-2" onclick="event.stopPropagation()">
+                        <td class="px-4 py-3 font-bold text-emerald-700">${lastWeight}</td>
+                        <td class="px-4 py-3 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
                             <button type="button" onclick="openMemberHistoryModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold">Riwayat</button>
                             <button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold">Edit</button>
                             <button type="button" onclick="requestDeleteMember('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold">Hapus</button>

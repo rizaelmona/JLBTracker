@@ -907,7 +907,11 @@
             const wrap = document.getElementById('coachSelectWrapper');
             const select = document.getElementById('regCoachId');
             const label = wrap ? wrap.querySelector('label') : null;
-            const hasActiveCoach = accounts.some(a => a.role === 'coach' && a.status !== 'pending');
+            const hasActiveCoach = accounts.some(a => {
+                if (a.role !== 'coach' || a.status === 'pending') return false;
+                const lowerName = (a.name || '').trim().toLowerCase();
+                return a.id !== 'acc-coach-1' && lowerName !== 'coach jlb' && lowerName !== 'riza customer';
+            });
             if (role === 'coach' && !hasActiveCoach) {
                 if (wrap) wrap.classList.add('hidden');
                 if (select) {
@@ -1030,25 +1034,25 @@
         function enterApp(user) {
             currentUser = user;
             document.getElementById('authScreen').classList.add('hidden');
-            document.getElementById('mainApp').classList.remove('hidden');
-            document.getElementById('headerUserBadge').textContent = `${user.name} (${user.role === 'coach' ? 'Coach' : 'Customer'})`;
-            renderHeaderProfile(user);
+            const hasActiveCoach = accounts.some(a => {
+                if (a.role !== 'coach' || a.status === 'pending') return false;
+                const lowerName = (a.name || '').trim().toLowerCase();
+                return a.id !== 'acc-coach-1' && lowerName !== 'coach jlb' && lowerName !== 'riza customer';
+            });
+            const isFirstCoach = role === 'coach' && !hasActiveCoach;
+            const accountStatus = isFirstCoach ? 'approved' : 'pending';
 
-            const dateInput = document.getElementById('inDate');
-            if (dateInput && !dateInput.value) {
-                dateInput.value = new Date().toISOString().split('T')[0];
-            }
-
-            if (user.role === 'coach') {
-                document.getElementById('coachSubNav').classList.remove('hidden');
-                document.getElementById('upgradeBtn').classList.add('hidden');
-                selectedCustomerMemberId = user.memberId || (members[0] ? members[0].id : null);
-                setActiveView('customer');
+            const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, birthDate, gender, height, photo, coachId, memberId: newMemberId, status: accountStatus };
+            accounts.push(newAccount);
+            saveDocToCloud('accounts', newAccount);
+            document.getElementById('registerForm').reset();
+            if (isFirstCoach) {
+                saveSession(newAccount, remember);
+                enterApp(newAccount);
+                showToast('Selamat! Anda terdaftar sebagai Coach pertama dan langsung aktif.');
             } else {
-                document.getElementById('coachSubNav').classList.add('hidden');
-                document.getElementById('upgradeBtn').classList.remove('hidden');
-                selectedCustomerMemberId = user.memberId || (members[0] ? members[0].id : null);
-                setActiveView('customer');
+                switchAuthTab('login');
+                showToast('Pendaftaran terkirim! Tunggu persetujuan Coach sebelum dapat login.');
             }
         }
 

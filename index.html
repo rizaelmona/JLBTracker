@@ -1156,6 +1156,47 @@
             renderCustomerLogsTable(mLogs);
         }
 
+        function renderCustomerMetrics(mLogs) {
+            const grid = document.getElementById('customerMetricsGrid');
+            if (!grid) return;
+            const latest = mLogs.length > 0 ? mLogs[mLogs.length - 1] : null;
+            const first = mLogs.length > 0 ? mLogs[0] : null;
+
+            const metrics = [
+                { label: 'Berat Badan', value: latest?.weight, unit: 'kg', diff: latest && first ? (latest.weight - first.weight).toFixed(1) : null },
+                { label: 'Body Fat', value: latest?.bodyFat, unit: '%', diff: latest && first ? (latest.bodyFat - first.bodyFat).toFixed(1) : null },
+                { label: 'Massa Otot', value: latest?.muscleMass, unit: 'kg', diff: latest && first ? (latest.muscleMass - first.muscleMass).toFixed(1) : null },
+                { label: 'Visceral Fat', value: latest?.visceralFat, unit: '', diff: latest && first ? (latest.visceralFat - first.visceralFat).toFixed(1) : null },
+                { label: 'Kadar Air', value: latest?.water, unit: '%', diff: latest && first ? (latest.water - first.water).toFixed(1) : null },
+                { label: 'Rating Fisik', value: latest?.physiqueRating, unit: '/9', diff: latest && first ? (latest.physiqueRating - first.physiqueRating) : null },
+                { label: 'Usia Metabolik', value: latest?.metabolicAge, unit: 'thn', diff: latest && first ? (latest.metabolicAge - first.metabolicAge) : null },
+                { label: 'Massa Tulang', value: latest?.boneMass, unit: 'kg', diff: latest && first ? (latest.boneMass - first.boneMass).toFixed(1) : null }
+            ];
+
+            grid.innerHTML = metrics.map(m => {
+                const displayVal = (m.value !== undefined && m.value !== null && m.value !== '') ? m.value : '-';
+                let diffText = 'Belum ada data';
+                let diffColor = 'text-slate-400';
+                if (m.diff !== null && displayVal !== '-') {
+                    const num = Number(m.diff);
+                    if (num === 0) {
+                        diffText = 'Stabil (0)';
+                        diffColor = 'text-slate-500';
+                    } else {
+                        diffText = `${num > 0 ? '+' : ''}${num}${m.unit ? ' ' + m.unit : ''}`;
+                        diffColor = 'text-emerald-600';
+                    }
+                }
+                return `
+                    <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${m.label}</p>
+                        <p class="text-2xl font-extrabold text-slate-900 mt-1">${displayVal} <span class="text-xs font-semibold text-slate-400">${displayVal !== '-' ? m.unit : ''}</span></p>
+                        <p class="text-xs font-semibold mt-1 ${diffColor}">${diffText}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
         function calculateIdealWeight(heightCm, gender) {
             const h = parseFloat(heightCm);
             if (!h || h <= 100) return null;
@@ -1561,9 +1602,26 @@
             if (newPhoto) currentUser.photo = newPhoto;
 
             saveDocToCloud('accounts', currentUser);
+            // Sinkronkan tinggi badan & gender ke profil member pribadi agar grafik ikut ter-update
+            if (currentUser.memberId) {
+                const memIdx = members.findIndex(m => m.id === currentUser.memberId);
+                if (memIdx !== -1) {
+                    members[memIdx] = {
+                        ...members[memIdx],
+                        name: currentUser.name,
+                        birthDate: currentUser.birthDate,
+                        gender: currentUser.gender,
+                        height: currentUser.height
+                    };
+                    saveDocToCloud('members', members[memIdx]);
+                }
+            }
             saveSession(currentUser, !!localStorage.getItem(SESSION_KEY));
             document.getElementById('headerUserBadge').textContent = `${currentUser.name} (${currentUser.role === 'coach' ? 'Coach' : 'Customer'})`;
             renderHeaderProfile(currentUser);
+            if (!document.getElementById('customerView').classList.contains('hidden')) {
+                renderCustomerView();
+            }
             closeProfileModal();
             showToast('Profil berhasil diperbarui.');
         }

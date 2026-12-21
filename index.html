@@ -278,8 +278,8 @@
                     </div>
                     <form id="checkInForm" onsubmit="handleCheckInSubmit(event)" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
                         <div class="col-span-2 sm:col-span-1">
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tanggal</label>
-                            <input type="date" id="inDate" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tanggal <span class="text-slate-400 font-normal lowercase">(otomatis)</span></label>
+                            <input type="date" id="inDate" readonly tabindex="-1" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-100 text-slate-500 cursor-not-allowed outline-none select-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Berat Badan (kg)</label>
@@ -836,6 +836,19 @@
             return `${parts[2]}/${parts[1]}/${parts[0]}`;
         }
 
+        function getLocalDateStr(d = new Date()) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getLocalTimeStr(d = new Date()) {
+            const hours = String(d.getHours()).padStart(2, '0');
+            const minutes = String(d.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes}`;
+        }
+
         // Firebase Init & Sync
         async function initFirebase() {
             try {
@@ -1111,7 +1124,7 @@
             renderHeaderProfile(user);
             const dateInput = document.getElementById('inDate');
             if (dateInput && !dateInput.value) {
-                dateInput.value = new Date().toISOString().split('T')[0];
+                dateInput.value = getLocalDateStr();
             }
             // Tampilan default saat login selalu Mode Customer
             setActiveView('customer');
@@ -1411,9 +1424,10 @@
             tbody.innerHTML = visible.map((l) => {
                 const origIdx = mLogs.findIndex(x => x.id === l.id);
                 const prev = origIdx > 0 ? mLogs[origIdx - 1] : null;
+                const timeBadge = l.time ? `<div class="text-[10px] font-medium text-slate-400 mt-0.5">${l.time} WIB</div>` : '';
                 return `
                     <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}${timeBadge}</td>
                         <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${l.weight}${renderTrendBadge(l.weight, prev?.weight, true)}</td>
                         <td class="px-4 py-3 whitespace-nowrap">${l.bodyFat ?? '-'}${renderTrendBadge(l.bodyFat, prev?.bodyFat, true)}</td>
                         <td class="px-4 py-3 whitespace-nowrap">${l.muscleMass ?? '-'}${renderTrendBadge(l.muscleMass, prev?.muscleMass, false)}</td>
@@ -1512,8 +1526,9 @@
                 const v = document.getElementById(id).value;
                 return v === '' ? null : parseInt(v, 10);
             };
-
-            const date = document.getElementById('inDate').value;
+            const now = new Date();
+            const date = getLocalDateStr(now);
+            const time = getLocalTimeStr(now);
             const weight = parseFloat(document.getElementById('inWeight').value);
             const bodyFat = parseOptFloat('inBodyFat');
             const muscleMass = parseOptFloat('inMuscle');
@@ -1528,6 +1543,7 @@
                 id: 'log-' + Date.now(),
                 memberId: selectedCustomerMemberId,
                 date,
+                time,
                 weight,
                 bodyFat,
                 muscleMass,
@@ -1543,7 +1559,7 @@
             saveDocToCloud('logs', newLog);
             showToast('Data timbangan berhasil disimpan!');
             document.getElementById('checkInForm').reset();
-            document.getElementById('inDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('inDate').value = getLocalDateStr();
             renderCustomerView();
         }
 
@@ -1785,7 +1801,7 @@
 
                 tbody.innerHTML = mLogs.map(l => `
                     <tr class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
+                        <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}${l.time ? `<div class="text-[10px] font-medium text-slate-400 mt-0.5">${l.time} WIB</div>` : ''}</td>
                         <td class="px-4 py-3 font-bold text-emerald-700">${l.weight}</td>
                         <td class="px-4 py-3">${l.bodyFat}</td>
                         <td class="px-4 py-3">${l.muscleMass}</td>

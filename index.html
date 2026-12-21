@@ -286,8 +286,36 @@
                             <input type="number" step="0.1" id="inWeight" required placeholder="cth: 65.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Body Fat (%)</label>
-                            <input type="number" step="0.1" id="inBodyFat" required placeholder="cth: 24.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Body Fat (%) <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" step="0.1" id="inBodyFat" placeholder="cth: 24.5" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Massa Otot (kg) <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" step="0.1" id="inMuscle" placeholder="cth: 45.2" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Visceral Fat <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" step="0.5" id="inVisceral" placeholder="cth: 6" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Kadar Air (%) <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" step="0.1" id="inWater" placeholder="cth: 53.0" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Rating Fisik (1-9) <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" min="1" max="9" step="1" id="inPhysique" placeholder="1 - 9" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Usia Metabolik <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" min="10" max="100" step="1" id="inMetabolicAge" placeholder="cth: 28" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Massa Tulang (kg) <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" step="0.1" id="inBoneMass" placeholder="cth: 2.6" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">BMR (kkal) <span class="text-slate-400 font-normal lowercase">(opsional)</span></label>
+                            <input type="number" step="1" id="inBmr" placeholder="cth: 1450" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none">
                         </div>
                         <div>
                             <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Massa Otot (kg)</label>
@@ -1324,9 +1352,9 @@
                     },
                     scales: {
                         y: {
-                            min: 0,
+                            min: idealWeight || 0,
                             max: mLogs.length > 0 ? mLogs[0].weight : 150,
-                            ticks: { stepSize: 15 }
+                            ticks: { stepSize: 5 }
                         }
                     }
                 }
@@ -1387,9 +1415,9 @@
                     <tr class="hover:bg-slate-50">
                         <td class="px-4 py-3 font-semibold text-slate-800 whitespace-nowrap">${formatDateID(l.date)}</td>
                         <td class="px-4 py-3 font-bold text-slate-900 whitespace-nowrap">${l.weight}${renderTrendBadge(l.weight, prev?.weight, true)}</td>
-                        <td class="px-4 py-3 whitespace-nowrap">${l.bodyFat}${renderTrendBadge(l.bodyFat, prev?.bodyFat, true)}</td>
-                        <td class="px-4 py-3 whitespace-nowrap">${l.muscleMass}${renderTrendBadge(l.muscleMass, prev?.muscleMass, false)}</td>
-                        <td class="px-4 py-3 whitespace-nowrap">${l.visceralFat}${renderTrendBadge(l.visceralFat, prev?.visceralFat, true)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.bodyFat ?? '-'}${renderTrendBadge(l.bodyFat, prev?.bodyFat, true)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.muscleMass ?? '-'}${renderTrendBadge(l.muscleMass, prev?.muscleMass, false)}</td>
+                        <td class="px-4 py-3 whitespace-nowrap">${l.visceralFat ?? '-'}${renderTrendBadge(l.visceralFat, prev?.visceralFat, true)}</td>
                         <td class="px-4 py-3 whitespace-nowrap">${l.water ?? '-'}${renderTrendBadge(l.water, prev?.water, false)}</td>
                         <td class="px-4 py-3 whitespace-nowrap">${l.physiqueRating ?? '-'}${renderTrendBadge(l.physiqueRating, prev?.physiqueRating, false)}</td>
                         <td class="px-4 py-3 whitespace-nowrap">${l.metabolicAge ?? '-'}${renderTrendBadge(l.metabolicAge, prev?.metabolicAge, true)}</td>
@@ -1476,16 +1504,25 @@
                 showToast('Profil anggota belum tersedia.', 'error');
                 return;
             }
+            const parseOptFloat = (id) => {
+                const v = document.getElementById(id).value;
+                return v === '' ? null : parseFloat(v);
+            };
+            const parseOptInt = (id) => {
+                const v = document.getElementById(id).value;
+                return v === '' ? null : parseInt(v, 10);
+            };
+
             const date = document.getElementById('inDate').value;
             const weight = parseFloat(document.getElementById('inWeight').value);
-            const bodyFat = parseFloat(document.getElementById('inBodyFat').value);
-            const muscleMass = parseFloat(document.getElementById('inMuscle').value);
-            const visceralFat = parseFloat(document.getElementById('inVisceral').value);
-            const water = parseFloat(document.getElementById('inWater').value);
-            const physiqueRating = parseInt(document.getElementById('inPhysique').value, 10);
-            const metabolicAge = parseInt(document.getElementById('inMetabolicAge').value, 10);
-            const boneMass = parseFloat(document.getElementById('inBoneMass').value);
-            const bmr = parseInt(document.getElementById('inBmr').value, 10);
+            const bodyFat = parseOptFloat('inBodyFat');
+            const muscleMass = parseOptFloat('inMuscle');
+            const visceralFat = parseOptFloat('inVisceral');
+            const water = parseOptFloat('inWater');
+            const physiqueRating = parseOptInt('inPhysique');
+            const metabolicAge = parseOptInt('inMetabolicAge');
+            const boneMass = parseOptFloat('inBoneMass');
+            const bmr = parseOptInt('inBmr');
 
             const newLog = {
                 id: 'log-' + Date.now(),

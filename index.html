@@ -1433,7 +1433,7 @@
             const grid = document.getElementById('customerMetricsGrid');
             if (!grid) return;
             const latest = mLogs.length > 0 ? mLogs[mLogs.length - 1] : null;
-            const first = mLogs.length > 0 ? mLogs[0] : null;
+            const prev = mLogs.length > 1 ? mLogs[mLogs.length - 2] : null;
 
             const gender = currentUser?.gender || 'Laki-laki';
             const height = currentUser?.height || '';
@@ -1450,16 +1450,23 @@
             const normalTulang = gender === 'Perempuan' ? 'Normal: 1.9 - 2.4 kg' : 'Normal: 2.5 - 3.2 kg';
             const normalBmr = gender === 'Perempuan' ? 'Normal: 1200 - 1500 kkal' : 'Normal: 1500 - 1900 kkal';
 
+            const calcDiff = (currVal, prevVal, isInt = false) => {
+                if (currVal === undefined || currVal === null || currVal === '') return null;
+                if (prevVal === undefined || prevVal === null || prevVal === '') return null;
+                const d = Number(currVal) - Number(prevVal);
+                return isInt ? d : Number(d.toFixed(1));
+            };
+
             const metrics = [
-                { label: 'Berat Badan', value: latest?.weight, unit: 'kg', diff: latest && first ? (latest.weight - first.weight).toFixed(1) : null, lowerIsBetter: true, normal: normalBerat },
-                { label: 'Body Fat', value: latest?.bodyFat, unit: '%', diff: latest && first ? (latest.bodyFat - first.bodyFat).toFixed(1) : null, lowerIsBetter: true, normal: normalBodyFat },
-                { label: 'Massa Otot', value: latest?.muscleMass, unit: 'kg', diff: latest && first ? (latest.muscleMass - first.muscleMass).toFixed(1) : null, lowerIsBetter: false, normal: normalOtot },
-                { label: 'Visceral Fat', value: latest?.visceralFat, unit: '', diff: latest && first ? (latest.visceralFat - first.visceralFat).toFixed(1) : null, lowerIsBetter: true, normal: normalVisceral },
-                { label: 'Kadar Air', value: latest?.water, unit: '%', diff: latest && first ? (latest.water - first.water).toFixed(1) : null, lowerIsBetter: false, normal: normalAir },
-                { label: 'Rating Fisik', value: latest?.physiqueRating, unit: '/9', diff: latest && first ? (latest.physiqueRating - first.physiqueRating) : null, lowerIsBetter: false, normal: normalRating },
-                { label: 'Usia Metabolik', value: latest?.metabolicAge, unit: 'thn', diff: latest && first ? (latest.metabolicAge - first.metabolicAge) : null, lowerIsBetter: true, normal: normalMetaAge },
-                { label: 'Massa Tulang', value: latest?.boneMass, unit: 'kg', diff: latest && first ? (latest.boneMass - first.boneMass).toFixed(1) : null, lowerIsBetter: false, normal: normalTulang },
-                { label: 'BMR', value: latest?.bmr, unit: 'kkal', diff: latest && first && latest.bmr != null && first.bmr != null ? (latest.bmr - first.bmr) : null, lowerIsBetter: false, normal: normalBmr }
+                { label: 'Berat Badan', value: latest?.weight, unit: 'kg', diff: calcDiff(latest?.weight, prev?.weight), lowerIsBetter: true, normal: normalBerat },
+                { label: 'Body Fat', value: latest?.bodyFat, unit: '%', diff: calcDiff(latest?.bodyFat, prev?.bodyFat), lowerIsBetter: true, normal: normalBodyFat },
+                { label: 'Massa Otot', value: latest?.muscleMass, unit: 'kg', diff: calcDiff(latest?.muscleMass, prev?.muscleMass), lowerIsBetter: false, normal: normalOtot },
+                { label: 'Visceral Fat', value: latest?.visceralFat, unit: '', diff: calcDiff(latest?.visceralFat, prev?.visceralFat), lowerIsBetter: true, normal: normalVisceral },
+                { label: 'Kadar Air', value: latest?.water, unit: '%', diff: calcDiff(latest?.water, prev?.water), lowerIsBetter: false, normal: normalAir },
+                { label: 'Rating Fisik', value: latest?.physiqueRating, unit: '/9', diff: calcDiff(latest?.physiqueRating, prev?.physiqueRating, true), lowerIsBetter: false, normal: normalRating },
+                { label: 'Usia Metabolik', value: latest?.metabolicAge, unit: 'thn', diff: calcDiff(latest?.metabolicAge, prev?.metabolicAge, true), lowerIsBetter: true, normal: normalMetaAge },
+                { label: 'Massa Tulang', value: latest?.boneMass, unit: 'kg', diff: calcDiff(latest?.boneMass, prev?.boneMass), lowerIsBetter: false, normal: normalTulang },
+                { label: 'BMR', value: latest?.bmr, unit: 'kkal', diff: calcDiff(latest?.bmr, prev?.bmr, true), lowerIsBetter: false, normal: normalBmr }
             ];
 
             grid.innerHTML = metrics.map(m => {

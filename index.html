@@ -913,6 +913,9 @@
                     badge.title = String(errCode);
                     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Offline (${errCode})`;
                 }
+            }
+        }
+
         async function saveDocToCloud(colName, data, silent = false) {
             if (!cloudReady || !cloudUser || !db) {
                 if (!silent) {

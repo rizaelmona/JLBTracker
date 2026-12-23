@@ -913,13 +913,11 @@
                     badge.title = String(errCode);
                     badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Offline (${errCode})`;
                 }
-                showToast(`Koneksi Firebase gagal: ${errCode}`, 'error');
-            }
-        }
-
-        async function saveDocToCloud(colName, data) {
+        async function saveDocToCloud(colName, data, silent = false) {
             if (!cloudReady || !cloudUser || !db) {
-                showToast('Belum terhubung ke server Firebase. Periksa koneksi internet lalu coba lagi.', 'error');
+                if (!silent) {
+                    showToast('Belum terhubung ke server Firebase. Periksa koneksi internet lalu coba lagi.', 'error');
+                }
                 return false;
             }
             try {
@@ -927,7 +925,9 @@
                 return true;
             } catch (err) {
                 console.error(`Gagal simpan ke ${colName}:`, err);
-                showToast(`Gagal menyimpan data ke server (${err.code || 'error'}).`, 'error');
+                if (!silent) {
+                    showToast(`Gagal menyimpan data ke server (${err.code || 'error'}).`, 'error');
+                }
                 return false;
             }
         }
@@ -1275,11 +1275,11 @@
                     coachId: user.role === 'coach' ? user.id : (user.coachId || '')
                 };
                 members.push(myMem);
-                saveDocToCloud('members', myMem);
+                if (cloudReady) saveDocToCloud('members', myMem, true);
             }
             if (user.memberId !== myMem.id) {
                 user.memberId = myMem.id;
-                saveDocToCloud('accounts', user);
+                if (cloudReady) saveDocToCloud('accounts', user, true);
                 saveSession(user, !!localStorage.getItem(SESSION_KEY));
             }
             return myMem;

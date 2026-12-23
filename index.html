@@ -853,7 +853,9 @@
                     await signInAnonymously(auth);
                 }
                 cloudUser = auth.currentUser;
-                if (!cloudUser) return;
+                if (!cloudUser) {
+                    throw new Error('Autentikasi Anonymous tidak mengembalikan user.');
+                }
 
                 cloudReady = true;
                 const badge = document.getElementById('syncBadge');
@@ -904,11 +906,14 @@
                 }, (err) => console.error('Sync logs error:', err));
             } catch (err) {
                 console.warn('Cloud sync fallback to memory:', err);
+                const errCode = err?.code || err?.message || 'error';
                 const badge = document.getElementById('syncBadge');
                 if (badge) {
-                    badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-600';
-                    badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Mode Pratinjau';
+                    badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-rose-100 text-rose-700';
+                    badge.title = String(errCode);
+                    badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Offline (${errCode})`;
                 }
+                showToast(`Koneksi Firebase gagal: ${errCode}`, 'error');
             }
         }
 

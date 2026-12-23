@@ -874,6 +874,10 @@
                             const updated = accounts.find(a => a.id === currentUser.id);
                             if (updated) currentUser = updated;
                         }
+                        // Perbarui daftar Pending Approval secara real-time di Panel Coach
+                        if (currentUser && !document.getElementById('coachView').classList.contains('hidden')) {
+                            renderPendingApprovals();
+                        }
                     }
                 }, (err) => console.error('Sync accounts error:', err));
 
@@ -909,11 +913,17 @@
         }
 
         async function saveDocToCloud(colName, data) {
-            if (!cloudReady || !cloudUser || !db) return;
+            if (!cloudReady || !cloudUser || !db) {
+                showToast('Belum terhubung ke server Firebase. Periksa koneksi internet lalu coba lagi.', 'error');
+                return false;
+            }
             try {
                 await setDoc(doc(db, 'artifacts', appId, 'public', 'data', colName, data.id), data);
+                return true;
             } catch (err) {
                 console.error(`Gagal simpan ke ${colName}:`, err);
+                showToast(`Gagal menyimpan data ke server (${err.code || 'error'}).`, 'error');
+                return false;
             }
         }
 
@@ -1028,6 +1038,17 @@
 
         async function handleRegister(e) {
             e.preventDefault();
+            if (!cloudReady || !cloudUser || !db) {
+                showToast('Koneksi ke server belum siap. Tunggu beberapa detik lalu klik Daftar lagi.', 'error');
+                return;
+            }
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const origBtnText = submitBtn ? submitBtn.textContent : '';
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Menyimpan pendaftaran...';
+            }
+
             const role = document.getElementById('regRole').value;
             const name = document.getElementById('regName').value.trim();
             const username = document.getElementById('regUsername').value.trim().toLowerCase();
@@ -1043,29 +1064,28 @@
             const remember = document.getElementById('rememberMeReg')?.checked ?? true;
             if (accounts.some(a => a.username.toLowerCase() === username)) {
                 showToast('Username sudah digunakan, pilih yang lain.', 'error');
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origBtnText; }
                 return;
             }
             if (accounts.some(a => a.email && a.email.toLowerCase() === email)) {
                 showToast('Email sudah terdaftar.', 'error');
+                if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = origBtnText; }
                 return;
             }
 
             const newAccId = 'acc-' + Date.now();
             let newMemberId = null;
+            let newMember = null;
 
             if (role === 'member') {
                 newMemberId = 'mem-' + Date.now();
                 const code = 'JLB-' + String(members.length + 1).padStart(3, '0');
-                const newMember = { id: newMemberId, code, name, email, whatsapp, city, birthDate, gender, height, coachId };
-                members.push(newMember);
-                saveDocToCloud('members', newMember);
+                newMember = { id: newMemberId, code, name, email, whatsapp, city, birthDate, gender, height, coachId };
             } else if (role === 'coach') {
                 // Buat profil tracking pribadi untuk Coach
                 newMemberId = 'mem-coach-' + Date.now();
                 const code = 'COACH-' + String(members.length + 1).padStart(3, '0');
-                const newMember = { id: newMemberId, code, name, email, whatsapp, city, birthDate, gender, height, coachId: newAccId };
-                members.push(newMember);
-                saveDocToCloud('members', newMember);
+                newMember = { id: newMemberId, code, name, email, whatsapp, city, birthDate, gender, height, coachId: newAccId };
             }
 
             const newAccount = { id: newAccId, username, email, password, role, name, whatsapp, city, birthDate, gender, height, photo, coachId, memberId: newMemberId, status: 'pending' };
@@ -1077,8 +1097,20 @@
             const isFirstCoach = role === 'coach' && !hasActiveCoach;
             newAccount.status = isFirstCoach ? 'approved' : 'pending';
 
+            const memSaved = newMember ? await saveDocToCloud('members', newMember) : true;
+            const accSaved = memSaved ? await saveDocToCloud('accounts', newAccount) : false;
+
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = origBtnText;
+            }
+
+            if (!memSaved || !accSaved) {
+                return;
+            }
+
+            if (newMember) members.push(newMember);
             accounts.push(newAccount);
-            saveDocToCloud('accounts', newAccount);
             document.getElementById('registerForm').reset();
             if (isFirstCoach) {
                 saveSession(newAccount, remember);

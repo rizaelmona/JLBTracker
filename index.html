@@ -840,6 +840,25 @@
             return `${hours}:${minutes}`;
         }
 
+        function generateNextCode(prefix = 'JLB', extraCodes = []) {
+            const usedNumbers = new Set();
+            const allCodes = [
+                ...members.map(m => m.code || ''),
+                ...extraCodes
+            ];
+            allCodes.forEach(c => {
+                const match = String(c).match(/^([A-Z]+)-(\d+)$/i);
+                if (match && match[1].toUpperCase() === prefix.toUpperCase()) {
+                    usedNumbers.add(parseInt(match[2], 10));
+                }
+            });
+            let nextNum = 1;
+            while (usedNumbers.has(nextNum)) {
+                nextNum++;
+            }
+            return `${prefix.toUpperCase()}-${String(nextNum).padStart(3, '0')}`;
+        }
+
         // Firebase Init & Sync
         async function initFirebase() {
             try {
@@ -1087,12 +1106,12 @@
 
             if (role === 'member') {
                 newMemberId = 'mem-' + Date.now();
-                const code = 'JLB-' + String(members.length + 1).padStart(3, '0');
+                const code = generateNextCode('JLB');
                 newMember = { id: newMemberId, code, name, email, whatsapp, city, birthDate, gender, height, coachId };
             } else if (role === 'coach') {
                 // Buat profil tracking pribadi untuk Coach
                 newMemberId = 'mem-coach-' + Date.now();
-                const code = 'COACH-' + String(members.length + 1).padStart(3, '0');
+                const code = generateNextCode('COACH');
                 newMember = { id: newMemberId, code, name, email, whatsapp, city, birthDate, gender, height, coachId: newAccId };
             }
 
@@ -1267,7 +1286,7 @@
             // Jika benar-benar belum ada (misal akun Coach lama), buat profil pribadi otomatis
             if (!myMem) {
                 const newId = (user.role === 'coach' ? 'mem-coach-' : 'mem-') + user.id;
-                const code = (user.role === 'coach' ? 'COACH-' : 'JLB-') + String(members.length + 1).padStart(3, '0');
+                const code = generateNextCode(user.role === 'coach' ? 'COACH' : 'JLB');
                 myMem = {
                     id: newId,
                     code,
@@ -1630,6 +1649,7 @@
             const existingIds = new Set(matchedMembers.map(m => m.id));
             const existingEmails = new Set(matchedMembers.map(m => (m.email || '').toLowerCase()).filter(Boolean));
             const existingNames = new Set(matchedMembers.map(m => (m.name || '').trim().toLowerCase()).filter(Boolean));
+            const extraUsedCodes = [];
 
             const orphanAccounts = accounts.filter(a => {
                 if (a.coachId !== currentUser.id || a.status === 'pending') return false;
@@ -1637,12 +1657,13 @@
                 if (a.email && existingEmails.has(a.email.toLowerCase())) return false;
                 if (a.name && existingNames.has(a.name.trim().toLowerCase())) return false;
                 return true;
-            }).map((a, idx) => {
+            }).map((a) => {
                 const prefix = a.role === 'coach' ? 'COACH' : 'JLB';
-                const num = String(members.length + idx + 1).padStart(3, '0');
+                const uniqueCode = generateNextCode(prefix, extraUsedCodes);
+                extraUsedCodes.push(uniqueCode);
                 return {
                     id: a.memberId || ('mem-' + a.id),
-                    code: `${prefix}-${num}`,
+                    code: uniqueCode,
                     name: a.name || a.username || '-',
                     email: a.email || '',
                     whatsapp: a.whatsapp || '',
@@ -2003,7 +2024,7 @@
         function openAddMemberModal() {
             document.getElementById('memberModalTitle').textContent = 'Tambah Anggota';
             document.getElementById('editMemberId').value = '';
-            document.getElementById('memCode').value = 'JLB-' + String(members.length + 1).padStart(3, '0');
+            document.getElementById('memCode').value = generateNextCode('JLB');
             document.getElementById('memName').value = '';
             document.getElementById('memWhatsapp').value = '';
             document.getElementById('memCity').value = '';

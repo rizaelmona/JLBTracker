@@ -878,7 +878,7 @@
                         }
                         // Perbarui daftar Pending Approval secara real-time di Panel Coach
                         if (currentUser && !document.getElementById('coachView').classList.contains('hidden')) {
-                            renderPendingApprovals();
+                            renderCoachView();
                         }
                     }
                 }, (err) => console.error('Sync accounts error:', err));
@@ -1613,10 +1613,16 @@
         // Panel Coach Logic
         function getCoachMembers() {
             if (!currentUser) return [];
-            return members.filter(m =>
-                m.coachId === currentUser.id ||
-                (currentUser.memberId && m.id === currentUser.memberId)
-            );
+            return members.filter(m => {
+                if (m.coachId === currentUser.id || (currentUser.memberId && m.id === currentUser.memberId)) {
+                    return true;
+                }
+                const acc = accounts.find(a =>
+                    a.memberId === m.id ||
+                    (m.email && a.email && a.email.toLowerCase() === m.email.toLowerCase())
+                );
+                return acc && acc.coachId === currentUser.id;
+            });
         }
 
         function renderCoachView() {
@@ -1728,26 +1734,47 @@
             const tbody = document.getElementById('coachMembersBody');
             if (!tbody) return;
             const q = (document.getElementById('coachSearchInput')?.value || '').trim().toLowerCase();
-            const list = getCoachMembers().filter(m => {
-                if (!q) return true;
-                return (m.name || '').toLowerCase().includes(q) || (m.code || '').toLowerCase().includes(q);
-            });
+            const list = getCoachMembers()
+                .filter(m => {
+                    if (!q) return true;
+                    return (m.name || '').toLowerCase().includes(q) || (m.code || '').toLowerCase().includes(q);
+                })
+                .map(m => {
+                    const mLogs = logs
+                        .filter(l => l.memberId === m.id)
+                        .sort((a, b) => {
+                            const keyA = `${a.date || ''} ${a.time || '00:00'}`;
+                            const keyB = `${b.date || ''} ${b.time || '00:00'}`;
+                            return keyA.localeCompare(keyB);
+                        });
+                    const latestLog = mLogs.length > 0 ? mLogs[mLogs.length - 1] : null;
+                    const sortKey = latestLog ? `${latestLog.date || ''} ${latestLog.time || '00:00'}` : '';
+                    return { member: m, latestLog, sortKey };
+                })
+                .sort((a, b) => {
+                    if (!a.sortKey && !b.sortKey) return (a.member.name || '').localeCompare(b.member.name || '');
+                    if (!a.sortKey) return 1;
+                    if (!b.sortKey) return -1;
+                    return b.sortKey.localeCompare(a.sortKey);
+                });
 
             if (list.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-slate-400">Belum ada anggota yang sesuai.</td></tr>';
                 return;
             }
 
-            tbody.innerHTML = list.map(m => {
-                const mLogs = logs.filter(l => l.memberId === m.id).sort((a, b) => a.date.localeCompare(b.date));
-                const lastWeight = mLogs.length > 0 ? `${mLogs[mLogs.length - 1].weight} kg` : '-';
+            tbody.innerHTML = list.map(({ member: m, latestLog }) => {
+                const lastWeight = latestLog ? `${latestLog.weight} kg` : '-';
+                const lastDateInfo = latestLog
+                    ? `<div class="text-[10px] font-medium text-slate-400 mt-0.5">${formatDateID(latestLog.date)}${latestLog.time ? ' • ' + latestLog.time + ' WIB' : ''}</div>`
+                    : '';
                 return `
                     <tr class="hover:bg-slate-50 cursor-pointer" onclick="openMemberHistoryModal('${m.id}')">
                         <td class="px-4 py-3 font-mono text-xs text-slate-500">${m.code}</td>
                         <td class="px-4 py-3 font-bold text-slate-900">${m.name}</td>
                         <td class="px-4 py-3 text-slate-600">${m.whatsapp || '-'}</td>
                         <td class="px-4 py-3 text-slate-600">${m.city || '-'}</td>
-                        <td class="px-4 py-3 font-bold text-emerald-700">${lastWeight}</td>
+                        <td class="px-4 py-3 font-bold text-emerald-700 whitespace-nowrap">${lastWeight}${lastDateInfo}</td>
                         <td class="px-4 py-3 text-right whitespace-nowrap space-x-1" onclick="event.stopPropagation()">
                             <button type="button" onclick="openMemberHistoryModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-bold">Riwayat</button>
                             <button type="button" onclick="openEditMemberModal('${m.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold">Edit</button>
@@ -2121,8 +2148,6 @@
             handleCheckInSubmit, requestDeleteLog, toggleShowAllLogs, renderCoachTable,
             approveAccount, rejectAccount,
             openMemberHistoryModal, closeMemberHistoryModal, openPhotoPreview, closePhotoPreview,
-            openProfilePhotoPreview,
-            openAddMemberModal, openEditMemberModal,
             closeMemberModal, saveMemberForm, requestDeleteMember,
             openProfileModal, closeProfileModal, saveProfileForm,
             closeConfirmModal, exportToCSV

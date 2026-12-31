@@ -1637,19 +1637,23 @@
                 if (a.email && existingEmails.has(a.email.toLowerCase())) return false;
                 if (a.name && existingNames.has(a.name.trim().toLowerCase())) return false;
                 return true;
-            }).map(a => ({
-                id: a.memberId || ('mem-' + a.id),
-                code: a.role === 'coach' ? 'COACH' : 'JLB',
-                name: a.name || a.username || '-',
-                email: a.email || '',
-                whatsapp: a.whatsapp || '',
-                city: a.city || '',
-                birthDate: a.birthDate || '',
-                gender: a.gender || '',
-                height: a.height || '',
-                photo: a.photo || '',
-                coachId: a.coachId
-            }));
+            }).map((a, idx) => {
+                const prefix = a.role === 'coach' ? 'COACH' : 'JLB';
+                const num = String(members.length + idx + 1).padStart(3, '0');
+                return {
+                    id: a.memberId || ('mem-' + a.id),
+                    code: `${prefix}-${num}`,
+                    name: a.name || a.username || '-',
+                    email: a.email || '',
+                    whatsapp: a.whatsapp || '',
+                    city: a.city || '',
+                    birthDate: a.birthDate || '',
+                    gender: a.gender || '',
+                    height: a.height || '',
+                    photo: a.photo || '',
+                    coachId: a.coachId
+                };
+            });
 
             return [...matchedMembers, ...orphanAccounts];
         }

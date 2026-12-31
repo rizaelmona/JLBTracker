@@ -1613,16 +1613,45 @@
         // Panel Coach Logic
         function getCoachMembers() {
             if (!currentUser) return [];
-            return members.filter(m => {
+            const matchedMembers = members.filter(m => {
                 if (m.coachId === currentUser.id || (currentUser.memberId && m.id === currentUser.memberId)) {
                     return true;
                 }
                 const acc = accounts.find(a =>
                     a.memberId === m.id ||
-                    (m.email && a.email && a.email.toLowerCase() === m.email.toLowerCase())
+                    (m.email && a.email && a.email.toLowerCase() === m.email.toLowerCase()) ||
+                    (m.name && a.name && a.name.trim().toLowerCase() === m.name.trim().toLowerCase())
                 );
                 return acc && acc.coachId === currentUser.id;
             });
+
+            // Sertakan juga akun customer yang sudah terdaftar ke coach ini
+            // meskipun dokumennya belum ada di koleksi members
+            const existingIds = new Set(matchedMembers.map(m => m.id));
+            const existingEmails = new Set(matchedMembers.map(m => (m.email || '').toLowerCase()).filter(Boolean));
+            const existingNames = new Set(matchedMembers.map(m => (m.name || '').trim().toLowerCase()).filter(Boolean));
+
+            const orphanAccounts = accounts.filter(a => {
+                if (a.coachId !== currentUser.id || a.status === 'pending') return false;
+                if (a.memberId && existingIds.has(a.memberId)) return false;
+                if (a.email && existingEmails.has(a.email.toLowerCase())) return false;
+                if (a.name && existingNames.has(a.name.trim().toLowerCase())) return false;
+                return true;
+            }).map(a => ({
+                id: a.memberId || ('mem-' + a.id),
+                code: a.role === 'coach' ? 'COACH' : 'JLB',
+                name: a.name || a.username || '-',
+                email: a.email || '',
+                whatsapp: a.whatsapp || '',
+                city: a.city || '',
+                birthDate: a.birthDate || '',
+                gender: a.gender || '',
+                height: a.height || '',
+                photo: a.photo || '',
+                coachId: a.coachId
+            }));
+
+            return [...matchedMembers, ...orphanAccounts];
         }
 
         function renderCoachView() {
